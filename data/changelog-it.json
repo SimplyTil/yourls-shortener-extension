@@ -1,6 +1,48 @@
 {
   "versions": [
     {
+      "version": "1.4.0",
+      "date": "Dicembre 2026",
+      "changes": [
+        {
+          "type": "new",
+          "text": "Accorciatore di URL multiplo nelle impostazioni: accorcia molti URL insieme, uno per riga"
+        },
+        {
+          "type": "new",
+          "text": "Gli URL già accorciati ora mostrano il link breve esistente invece di un errore"
+        },
+        {
+          "type": "new",
+          "text": "Modalità scura che segue il tema del sistema o del browser"
+        },
+        {
+          "type": "improved",
+          "text": "Migliore esperienza utente grazie a un design migliorato: icone a linee coerenti, aspetto più piatto e migliore uso da tastiera"
+        },
+        {
+          "type": "improved",
+          "text": "La dashboard ora mostra i link più recenti; le analisi mostrano solo dati reali del server (stime rimosse)"
+        },
+        {
+          "type": "improved",
+          "text": "Messaggi di errore più chiari e localizzati, inclusa la risposta del server durante il test della connessione"
+        },
+        {
+          "type": "fixed",
+          "text": "Il pulsante Salva ora conferma il salvataggio; il salvataggio automatico non si interrompe più dopo un input incompleto"
+        },
+        {
+          "type": "fixed",
+          "text": "Menu contestuale: il testo selezionato non viene più inviato come parola chiave nascosta, i dati obsoleti vengono ignorati e si apre una finestra alternativa se il popup non può aprirsi"
+        },
+        {
+          "type": "fixed",
+          "text": "Il pulsante di aggiornamento della dashboard non resta più disattivato; i contatori non mostrano più valori errati"
+        }
+      ]
+    },
+    {
       "version": "1.3.2",
       "date": "Febbraio 2026",
       "changes": [

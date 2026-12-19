@@ -1,6 +1,48 @@
 {
   "versions": [
     {
+      "version": "1.4.0",
+      "date": "Décembre 2026",
+      "changes": [
+        {
+          "type": "new",
+          "text": "Raccourcisseur d'URL en masse dans les paramètres : raccourcissez plusieurs URL à la fois, une par ligne"
+        },
+        {
+          "type": "new",
+          "text": "Les URL déjà raccourcies affichent désormais le lien court existant au lieu d'une erreur"
+        },
+        {
+          "type": "new",
+          "text": "Mode sombre qui suit le thème du système ou du navigateur"
+        },
+        {
+          "type": "improved",
+          "text": "Meilleure expérience utilisateur grâce à un design amélioré : icônes linéaires cohérentes, un aspect plus épuré et une meilleure navigation au clavier"
+        },
+        {
+          "type": "improved",
+          "text": "Le tableau de bord affiche maintenant les liens les plus récents ; les statistiques n'affichent que les données réelles du serveur (estimations supprimées)"
+        },
+        {
+          "type": "improved",
+          "text": "Messages d'erreur plus clairs et localisés, avec la réponse du serveur lors du test de connexion"
+        },
+        {
+          "type": "fixed",
+          "text": "Le bouton d'enregistrement confirme désormais la sauvegarde ; l'enregistrement automatique ne s'arrête plus après une saisie incomplète"
+        },
+        {
+          "type": "fixed",
+          "text": "Menu contextuel : le texte sélectionné n'est plus envoyé comme mot-clé caché, les données obsolètes sont ignorées et une fenêtre de secours s'ouvre si la fenêtre contextuelle ne peut pas s'afficher"
+        },
+        {
+          "type": "fixed",
+          "text": "Le bouton d'actualisation du tableau de bord ne reste plus désactivé ; les compteurs n'affichent plus de valeurs erronées"
+        }
+      ]
+    },
+    {
       "version": "1.3.2",
       "date": "Février 2026",
       "changes": [

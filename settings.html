@@ -7,6 +7,21 @@
   <link rel="stylesheet" href="css/settings.css">
 </head>
 <body>
+  <!-- Icon sprite (stroke icons, inherit currentColor) -->
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+    <symbol id="i-pointer" viewBox="0 0 24 24"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/><path d="M13 13l6 6"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></symbol>
+  </svg>
+
   <div class="container">
     <!-- Header + Navigation -->
     <header class="header">
@@ -29,7 +44,6 @@
       <div class="section">
         <div class="section-header">
           <h2 class="section-title" data-i18n="primaryServerTitle">Primary Server</h2>
-          <p class="section-description" data-i18n="serverUrlHelp">Configure your main YOURLS installation</p>
         </div>
         <div class="card">
           <div class="form-group">
@@ -60,7 +74,7 @@
         <div class="toggle-group">
           <div class="toggle-content">
             <div class="toggle-title" data-i18n="enableAdditionalServerLabel">Enable additional YOURLS server</div>
-            <div class="toggle-description">Add a second server to switch between different YOURLS instances</div>
+            <div class="toggle-description" data-i18n="toggleDescription">Add a second server to switch between different YOURLS instances</div>
           </div>
           <div class="toggle-switch">
             <input type="checkbox" id="enable_additional_server" class="toggle-input">
@@ -114,9 +128,9 @@
               <option value="additional" id="dashboard-additional-option"></option>
             </select>
           </div>
-          <button id="refresh_dashboard" class="button button-secondary" data-i18n="refreshButton" aria-label="Refresh dashboard data">
-            <span aria-hidden="true">🔄</span>
-            <span>Refresh</span>
+          <button id="refresh_dashboard" class="button button-secondary" aria-label="Refresh dashboard data">
+            <svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>
+            <span data-i18n="refreshButton">Refresh</span>
           </button>
         </div>
       </div>
@@ -125,7 +139,7 @@
         <div class="stats-grid">
           <div class="stat-card">
             <div class="stat-content">
-              <div class="stat-icon">🔗</div>
+              <div class="stat-icon"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></div>
               <div class="stat-details">
                 <div class="stat-value" id="total_links" data-target="0">-</div>
                 <div class="stat-label" data-i18n="totalLinksLabel">Total Links</div>
@@ -135,7 +149,7 @@
           
           <div class="stat-card">
             <div class="stat-content">
-              <div class="stat-icon">👆</div>
+              <div class="stat-icon"><svg class="icon" aria-hidden="true"><use href="#i-pointer"/></svg></div>
               <div class="stat-details">
                 <div class="stat-value" id="total_clicks" data-target="0">-</div>
                 <div class="stat-label" data-i18n="totalClicksLabel">Total Clicks</div>
@@ -145,7 +159,7 @@
           
           <div class="stat-card">
             <div class="stat-content">
-              <div class="stat-icon">📊</div>
+              <div class="stat-icon"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg></div>
               <div class="stat-details">
                 <div class="stat-value" id="avg_clicks" data-target="0">-</div>
                 <div class="stat-label" data-i18n="avgClicksLabel">Avg. Clicks</div>
@@ -155,7 +169,7 @@
           
           <div class="stat-card">
             <div class="stat-content">
-              <div class="stat-icon">🌐</div>
+              <div class="stat-icon"><svg class="icon" aria-hidden="true"><use href="#i-server"/></svg></div>
               <div class="stat-details">
                 <div class="stat-value" id="server_status">-</div>
                 <div class="stat-label" data-i18n="serverStatusLabel">Server Status</div>
@@ -192,13 +206,13 @@
             </select>
           </div>
           <div class="button-group">
-            <button id="refresh_analytics" class="button button-secondary" data-i18n="refreshAnalytics" aria-label="Refresh analytics data">
-              <span aria-hidden="true">📊</span>
-              <span>Refresh Analytics</span>
+            <button id="refresh_analytics" class="button button-secondary" aria-label="Refresh analytics data">
+              <svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>
+              <span data-i18n="refreshAnalytics">Refresh Analytics</span>
             </button>
-            <button id="export_analytics" class="button button-secondary" data-i18n="exportData" aria-label="Export analytics data">
-              <span aria-hidden="true">📄</span>
-              <span>Export Data</span>
+            <button id="export_analytics" class="button button-secondary" aria-label="Export analytics data">
+              <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
+              <span data-i18n="exportData">Export Data</span>
             </button>
           </div>
         </div>
@@ -207,47 +221,33 @@
       <div id="analytics_content">
         <!-- Performance Metrics -->
         <div class="section">
-          <div class="section-header">
-            <h3 class="section-title">Performance Overview</h3>
-            <p class="section-description">Key metrics from your YOURLS server</p>
-          </div>
           <div class="analytics-grid">
             <div class="analytics-card metric-card">
               <div class="metric-content">
-                <div class="metric-icon">📈</div>
+                <div class="metric-icon"><svg class="icon" aria-hidden="true"><use href="#i-pointer"/></svg></div>
                 <div class="metric-details">
-                  <div class="metric-value" id="clicks_today">-</div>
-                  <div class="metric-label" data-i18n="clicksToday">Clicks Today</div>
+                  <div class="metric-value" id="metric_total_clicks">-</div>
+                  <div class="metric-label" data-i18n="totalClicksLabel">Total Clicks</div>
                 </div>
               </div>
             </div>
             
             <div class="analytics-card metric-card">
               <div class="metric-content">
-                <div class="metric-icon">📅</div>
+                <div class="metric-icon"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></div>
                 <div class="metric-details">
-                  <div class="metric-value" id="clicks_week">-</div>
-                  <div class="metric-label" data-i18n="clicksThisWeek">Clicks This Week</div>
+                  <div class="metric-value" id="metric_total_links">-</div>
+                  <div class="metric-label" data-i18n="totalLinksLabel">Total Links</div>
                 </div>
               </div>
             </div>
             
             <div class="analytics-card metric-card">
               <div class="metric-content">
-                <div class="metric-icon">📊</div>
+                <div class="metric-icon"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg></div>
                 <div class="metric-details">
-                  <div class="metric-value" id="clicks_month">-</div>
-                  <div class="metric-label" data-i18n="clicksThisMonth">Clicks This Month</div>
-                </div>
-              </div>
-            </div>
-            
-            <div class="analytics-card metric-card">
-              <div class="metric-content">
-                <div class="metric-icon">🎯</div>
-                <div class="metric-details">
-                  <div class="metric-value" id="avg_daily_clicks">-</div>
-                  <div class="metric-label" data-i18n="averageDaily">Avg. Daily</div>
+                  <div class="metric-value" id="metric_avg_clicks">-</div>
+                  <div class="metric-label" data-i18n="avgClicksLabel">Avg. Clicks</div>
                 </div>
               </div>
             </div>
@@ -287,13 +287,6 @@
                 <div class="info-value" id="total_urls_count">-</div>
               </div>
             </div>
-            
-            <div class="analytics-card info-card">
-              <div class="info-content">
-                <div class="info-label" data-i18n="dbSize">Database Size</div>
-                <div class="info-value" id="db_size">-</div>
-              </div>
-            </div>
           </div>
         </div>
       </div>
@@ -305,6 +298,44 @@
     
     <!-- General Tab -->
     <main id="general" class="tab-content" role="tabpanel">
+      <!-- Bulk URL Shortener -->
+      <div class="section">
+        <div class="section-header">
+          <h2 class="section-title" data-i18n="bulkShortenerTitle">Bulk URL Shortener</h2>
+          <p class="section-description" data-i18n="bulkShortenerDescription">Shorten multiple URLs at once — one per line</p>
+        </div>
+        <div class="card">
+          <div class="form-group">
+            <label for="bulk_urls" class="form-label" data-i18n="bulkUrlsLabel">URLs to shorten</label>
+            <textarea id="bulk_urls" class="form-input form-textarea" rows="6" data-i18n-placeholder="bulkUrlsPlaceholder" placeholder="https://example.com/page-one&#10;https://example.com/page-two&#10;https://example.com/page-three"></textarea>
+            <p class="form-help" data-i18n="bulkUrlsHelp">Enter one URL per line. Invalid URLs will be skipped.</p>
+          </div>
+          <div class="bulk-controls">
+            <div class="bulk-server-select" id="bulk_server_selector" style="display: none;">
+              <label for="bulk_server_select" class="form-label" data-i18n="bulkServerLabel">Server</label>
+              <select id="bulk_server_select" class="form-input form-select bulk-select">
+                <option value="primary" data-i18n="primaryServerOption">Primary Server</option>
+                <option value="additional" id="bulk_additional_option"></option>
+              </select>
+            </div>
+            <button id="bulk_shorten_btn" class="button button-primary" data-i18n="bulkShortenButton">Shorten All</button>
+          </div>
+          <div id="bulk_progress" class="bulk-progress" style="display: none;">
+            <div class="bulk-progress-bar">
+              <div class="bulk-progress-fill" id="bulk_progress_fill"></div>
+            </div>
+            <span class="bulk-progress-text" id="bulk_progress_text">0 / 0</span>
+          </div>
+          <div id="bulk_results" class="bulk-results" style="display: none;">
+            <div class="bulk-results-header">
+              <span class="bulk-results-count" id="bulk_results_count"></span>
+              <button id="bulk_copy_all" class="button button-secondary bulk-copy-all" data-i18n="bulkCopyAll">Copy All</button>
+            </div>
+            <div id="bulk_results_list" class="bulk-results-list"></div>
+          </div>
+        </div>
+      </div>
+
       <div class="section">
         <div class="section-header">
           <h2 class="section-title" data-i18n="behaviorTitle">Behavior Settings</h2>
@@ -368,12 +399,6 @@
           <p class="section-description" data-i18n="changelogDescription">Latest updates and improvements to the extension</p>
         </div>
         <div class="changelog">
-          <div class="changelog-header">
-            <h3 class="changelog-title">
-              <span>📋</span>
-              <span data-i18n="changelogTitle">Changelog</span>
-            </h3>
-          </div>
           <div id="changelog-content" class="changelog-content">
             <div class="loading-state" data-i18n="loadingChangelog">Loading changelog...</div>
           </div>
@@ -385,13 +410,9 @@
     <footer class="footer">
       <div class="footer-content">
         <p class="footer-text">
-          <span data-i18n-html="footerText">Proudly made with ❤ in Germany</span>
+          <span data-i18n-html="footerText">Proudly made with <svg class='icon icon-heart' aria-hidden='true'><use href='#i-heart'/></svg> in Germany</span>
           <span id="version-info" class="version-info"></span>
         </p>
-        <a href="https://ko-fi.com/lyxolink" target="_blank" rel="noopener noreferrer" class="kofi-button" title="Support on Ko-fi">
-          <img src="images/kofi_symbol.svg" alt="Ko-fi" class="kofi-icon">
-          <span data-i18n="supportOnKofi">Support on Ko-fi</span>
-        </a>
       </div>
     </footer>
   </div>

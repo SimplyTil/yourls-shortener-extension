@@ -171,7 +171,7 @@
     "message": "Test Extra Verbinding"
   },
   "footerText": {
-    "message": "Trots gemaakt met ❤ in Duitsland"
+    "message": "Trots gemaakt met <svg class='icon icon-heart' aria-hidden='true'><use href='#i-heart'/></svg> in Duitsland"
   },
   "generalTab": {
     "message": "Algemeen"
@@ -389,7 +389,58 @@
   "toggleDescription": {
     "message": "Voeg een tweede server toe om te schakelen tussen verschillende YOURLS-instanties"
   },
-  "supportOnKofi": {
-    "message": "Steun op Ko-fi"
+  "qrUnavailable": {
+    "message": "QR-code niet beschikbaar"
+  },
+  "saveQr": {
+    "message": "QR opslaan"
+  },
+  "bulkShortenerTitle": {
+    "message": "Bulk URL-verkorten"
+  },
+  "bulkShortenerDescription": {
+    "message": "Verkort meerdere URLs tegelijk — één per regel"
+  },
+  "bulkUrlsLabel": {
+    "message": "Te verkorten URLs"
+  },
+  "bulkUrlsPlaceholder": {
+    "message": "https://example.com/page-one\nhttps://example.com/page-two\nhttps://example.com/page-three"
+  },
+  "bulkUrlsHelp": {
+    "message": "Voer één URL per regel in. Ongeldige URLs worden overgeslagen."
+  },
+  "bulkServerLabel": {
+    "message": "Server"
+  },
+  "bulkShortenButton": {
+    "message": "Alles verkorten"
+  },
+  "bulkCopyAll": {
+    "message": "Alles kopiëren"
+  },
+  "bulkProcessing": {
+    "message": "Verwerken..."
+  },
+  "bulkSuccessLabel": {
+    "message": "verkort"
+  },
+  "urlAlreadyExisted": {
+    "message": "Deze URL is al eerder ingekort. De bestaande korte link wordt getoond."
+  },
+  "serverOnline": {
+    "message": "Online"
+  },
+  "exportFailed": {
+    "message": "Exporteren mislukt. Probeer het opnieuw."
+  },
+  "changelogTypeNew": {
+    "message": "Nieuw"
+  },
+  "changelogTypeImproved": {
+    "message": "Verbeterd"
+  },
+  "changelogTypeFixed": {
+    "message": "Opgelost"
   }
 }

@@ -155,9 +155,9 @@ const dom = {
   
   // Sanitize text to prevent XSS
   sanitize: (text) => {
-    if (!text) return '';
+    if (text === undefined || text === null || text === '') return '';
     
-    return text.replace(/[<>&"']/g, c => {
+    return String(text).replace(/[<>&"']/g, c => {
       return {
         '<': '&lt;',
         '>': '&gt;',
@@ -171,24 +171,23 @@ const dom = {
 
 // API request helper 
 const api = {
-  // Make API request via background script
+  // Make API request via background script.
+  // Resolves with the parsed JSON body of the response - even for HTTP 4xx answers,
+  // because YOURLS puts useful information (status/code/message/shorturl) into those bodies.
+  // Rejects only if the server could not be reached or did not return JSON.
   request: (apiUrl, params, method = 'POST') => {
-    // Missing validation for apiUrl
     if (!apiUrl) {
       return Promise.reject(new Error('API URL is required'));
     }
     
-    // Missing timeout handling for requests
     const body = new URLSearchParams(params).toString();
     
     return new Promise((resolve, reject) => {
       try {
-        // No check if chrome.runtime is available
-        if (!chrome || !chrome.runtime || !chrome.runtime.sendMessage) {
+        if (typeof chrome === 'undefined' || !chrome.runtime || !chrome.runtime.sendMessage) {
           throw new Error('Chrome runtime not available');
         }
         
-        // Add timeout handling
         const timeoutId = setTimeout(() => {
           reject(new Error('API request timed out'));
         }, 30000); // 30-second timeout
@@ -204,7 +203,9 @@ const api = {
           }
         }, response => {
           clearTimeout(timeoutId);
-          if (response && response.success) {
+          if (chrome.runtime.lastError) {
+            reject(new Error(chrome.runtime.lastError.message));
+          } else if (response && response.success) {
             resolve(response.data);
           } else {
             reject(new Error(response?.error || 'API request failed'));
@@ -214,6 +215,44 @@ const api = {
         reject(error);
       }
     });
+  },
+  
+  // Extract the short URL from a YOURLS "shorturl" response.
+  // Returns { shortUrl, alreadyExisted } or null if there is no usable short URL.
+  // YOURLS answers with status "fail" / code "error:url" (HTTP 400) when the long URL was
+  // already shortened before, but still includes the existing short URL in the body.
+  getShortUrl: (data) => {
+    if (!data || typeof data !== 'object' || typeof data.shorturl !== 'string' || !data.shorturl) {
+      return null;
+    }
+    if (data.status === 'success') {
+      return { shortUrl: data.shorturl, alreadyExisted: false };
+    }
+    if (data.code === 'error:url') {
+      return { shortUrl: data.shorturl, alreadyExisted: true };
+    }
+    return null;
+  },
+  
+  // Turn a failed YOURLS API response into a localized, plain-text message.
+  // i18n is passed in because this file loads before the i18n module.
+  describeError: (data, i18nInstance) => {
+    const raw = data && typeof data.message === 'string' ? data.message : '';
+    const code = data && typeof data.code === 'string' ? data.code : '';
+    
+    if (code === 'error:keyword' || raw.includes('Keyword already exists')) {
+      return i18nInstance.get('apiErrorKeywordExists');
+    }
+    if (code === 'error:url' || raw.includes('already exists')) {
+      return i18nInstance.get('apiErrorUrlExists');
+    }
+    if (raw.includes('Missing or malformed URL')) {
+      return i18nInstance.get('apiErrorMissingUrl');
+    }
+    if (raw) {
+      return i18nInstance.get('apiErrorUnknown', { message: raw });
+    }
+    return i18nInstance.get('errorNetwork');
   }
 };
 

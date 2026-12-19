@@ -171,7 +171,7 @@
     "message": "Zusätzliche Verbindung testen"
   },
   "footerText": {
-    "message": "Mit ❤ in Deutschland programmiert"
+    "message": "Mit <svg class='icon icon-heart' aria-hidden='true'><use href='#i-heart'/></svg> in Deutschland programmiert"
   },
   "generalTab": {
     "message": "Allgemein"
@@ -389,7 +389,58 @@
   "toggleDescription": {
     "message": "Zweiten Server hinzufügen, um zwischen verschiedenen YOURLS-Instanzen zu wechseln"
   },
-  "supportOnKofi": {
-    "message": "Auf Ko-fi unterstützen"
+  "qrUnavailable": {
+    "message": "QR-Code nicht verfügbar"
+  },
+  "saveQr": {
+    "message": "QR speichern"
+  },
+  "bulkShortenerTitle": {
+    "message": "Massen-URL-Verkürzer"
+  },
+  "bulkShortenerDescription": {
+    "message": "Mehrere URLs auf einmal kürzen — eine pro Zeile"
+  },
+  "bulkUrlsLabel": {
+    "message": "URLs zum Kürzen"
+  },
+  "bulkUrlsPlaceholder": {
+    "message": "https://example.com/page-one\nhttps://example.com/page-two\nhttps://example.com/page-three"
+  },
+  "bulkUrlsHelp": {
+    "message": "Eine URL pro Zeile eingeben. Ungültige URLs werden übersprungen."
+  },
+  "bulkServerLabel": {
+    "message": "Server"
+  },
+  "bulkShortenButton": {
+    "message": "Alle kürzen"
+  },
+  "bulkCopyAll": {
+    "message": "Alle kopieren"
+  },
+  "bulkProcessing": {
+    "message": "Verarbeitung..."
+  },
+  "bulkSuccessLabel": {
+    "message": "gekürzt"
+  },
+  "urlAlreadyExisted": {
+    "message": "Diese URL wurde bereits gekürzt. Der bestehende Kurzlink wird angezeigt."
+  },
+  "serverOnline": {
+    "message": "Online"
+  },
+  "exportFailed": {
+    "message": "Export fehlgeschlagen. Bitte erneut versuchen."
+  },
+  "changelogTypeNew": {
+    "message": "Neu"
+  },
+  "changelogTypeImproved": {
+    "message": "Verbessert"
+  },
+  "changelogTypeFixed": {
+    "message": "Behoben"
   }
 }

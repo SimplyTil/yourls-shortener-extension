@@ -14,6 +14,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.documentElement.setAttribute('dir', 'ltr');
   }
   
+  document.documentElement.setAttribute('lang', i18n.getCurrentLanguage().replace('_', '-'));
+  
   // Apply translations to elements with data-i18n attribute
   document.querySelectorAll('[data-i18n]').forEach(element => {
     const key = element.getAttribute('data-i18n');
@@ -40,6 +42,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const copyButton = getElement('copyButton');
   const errorContainer = getElement('error');
   const errorMessage = getElement('errorMessage');
+  const resultNote = getElement('resultNote');
   const yourlsLink = getElement('yourlsLink');
   const serverSelector = getElement('serverSelector');
   const serverSelect = getElement('serverSelect');
@@ -49,6 +52,19 @@ document.addEventListener('DOMContentLoaded', async () => {
   let selectedText = '';
   let selectedServer = 'primary';
   let isProcessing = false; // Flag to prevent multiple submissions
+  
+  // Context-menu data is written by the background script. Consume it right away (so it can never
+  // go stale, even if the settings below are incomplete) and ignore entries older than a minute.
+  const contextDataPromise = new Promise(resolve => {
+    chrome.storage.local.get(['contextMenuData'], (data) => {
+      const lastError = chrome.runtime.lastError; // read to avoid "unchecked lastError" warnings
+      const ctx = !lastError && data ? data.contextMenuData : null;
+      chrome.storage.local.remove(['contextMenuData', 'contextMenuUrl', 'selectedText'], () => {
+        void chrome.runtime.lastError;
+      });
+      resolve(ctx && ctx.url && (Date.now() - ctx.ts) < 60000 ? ctx : null);
+    });
+  });
   
   // Load settings
   chrome.storage.sync.get([
@@ -100,56 +116,43 @@ document.addEventListener('DOMContentLoaded', async () => {
     
     updateYourlsLink(settings);
     
-    // Get the current tab URL and any selected text
+    // Apply data coming from the context menu (link URL / page URL / selected text), if any
+    const applyContextData = () => contextDataPromise.then((ctx) => {
+      if (!ctx) return;
+      
+      currentUrl = ctx.url;
+      if (urlElement) urlElement.textContent = currentUrl;
+      getFaviconUrl(currentUrl);
+      
+      // Only prefill the keyword when the keyword field is actually visible; otherwise the
+      // selected text would be sent as an invisible keyword.
+      if (ctx.text && settings.ask_for_keyword && keywordInput) {
+        selectedText = ctx.text.trim();
+        keywordInput.value = selectedText;
+      }
+    });
+    
+    // Get the current tab URL
     chrome.tabs.query({active: true, currentWindow: true}, (tabs) => {
       if (chrome.runtime.lastError) {
         console.error('Error querying tabs:', chrome.runtime.lastError);
+        applyContextData();
         return;
       }
       
       if (!tabs || tabs.length === 0) {
         console.warn('No active tab found');
+        applyContextData();
         return;
       }
       
-      currentUrl = tabs[0].url;
+      currentUrl = tabs[0].url || '';
       if (urlElement) urlElement.textContent = currentUrl;
       
       // Get and display favicon
       getFaviconUrl(currentUrl, tabs[0].favIconUrl);
       
-      // Check if there's information from context menu
-      chrome.storage.local.get(['contextMenuUrl', 'selectedText'], (data) => {
-        if (chrome.runtime.lastError) {
-          console.error('Error loading context data:', chrome.runtime.lastError);
-          return;
-        }
-        
-        if (data.contextMenuUrl) {
-          currentUrl = data.contextMenuUrl;
-          if (urlElement) urlElement.textContent = currentUrl;
-          getFaviconUrl(currentUrl);
-          
-          // Clear the stored URL
-          chrome.storage.local.remove('contextMenuUrl', () => {
-            if (chrome.runtime.lastError) {
-              console.error('Error clearing contextMenuUrl:', chrome.runtime.lastError);
-            }
-          });
-        }
-        
-        if (data.selectedText && keywordInput) {
-          selectedText = data.selectedText;
-          keywordInput.value = selectedText;
-          
-          // Clear the stored text
-          chrome.storage.local.remove('selectedText', () => {
-            if (chrome.runtime.lastError) {
-              console.error('Error clearing selectedText:', chrome.runtime.lastError);
-            }
-          });
-        }
-      });
+      applyContextData();
     });
   });
   
@@ -182,8 +185,19 @@ document.addEventListener('DOMContentLoaded', async () => {
         showError(i18n.get('errorInvalidUrl') || 'Invalid URL format');
         return;
       }
-      const keyword = keywordInput ? keywordInput.value.trim() : '';
+      const keywordVisible = keywordContainer && keywordContainer.style.display !== 'none';
+      const keyword = keywordInput && keywordVisible ? keywordInput.value.trim() : '';
       shortenUrl(currentUrl, keyword);
+    });
+  }
+  
+  // Pressing Enter in the keyword field shortens the URL
+  if (keywordInput && shortenButton) {
+    keywordInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.isComposing) {
+        event.preventDefault();
+        shortenButton.click();
+      }
     });
   }
   
@@ -311,40 +325,40 @@ document.addEventListener('DOMContentLoaded', async () => {
         .then(data => {
           resetShortenButton();
           
-          if (data && data.status === 'success' && data.shorturl) {
-            showResult(data.shorturl);
+          // Success - or "URL already shortened" (YOURLS error:url), which still carries the
+          // existing short URL. Treat the latter as a success and show the existing link.
+          const result = api.getShortUrl(data);
+          if (result) {
+            showResult(result.shortUrl, result.alreadyExisted);
             
             // Auto-copy if enabled using shared clipboard utility
             if (settings.auto_copy && copyButton) {
               clipboard.copyWithFeedback(
-                data.shorturl,
+                result.shortUrl,
                 copyButton,
                 i18n.get('copiedButton'),
                 i18n.get('copyButton')
               );
             }
           } else {
-            // Localize common YOURLS error messages
-            let errMsg = data && data.message ? data.message : i18n.get('errorNetwork');
-            
-            // Check for known error messages and replace with localized versions
-            if (errMsg.includes('Missing or malformed URL')) {
-              errMsg = i18n.get('apiErrorMissingUrl');
-            } else if (errMsg.includes('Keyword already exists')) {
-              errMsg = i18n.get('apiErrorKeywordExists');
-            } else if (errMsg.includes('already exists')) {
-              errMsg = i18n.get('apiErrorUrlExists');
-            } else if (data && data.status === 'fail') {
-              errMsg = i18n.get('apiErrorUnknown', { message: errMsg });
-            }
-            
-            showError(errMsg);
+            // Server answered, but with an error: show a localized plain-text message
+            showError(api.describeError(data, i18n));
           }
         })
         .catch(error => {
           resetShortenButton();
           console.error('API error:', error);
-          showError(i18n.get('errorCorsNetwork') || 'Network error connecting to YOURLS server');
+          const msg = error && error.message ? error.message : '';
+          
+          if (/^HTTP error/.test(msg)) {
+            // Server reachable but returned a non-JSON error page
+            showError(i18n.get('apiErrorUnknown', { message: msg }));
+          } else if (/timed out/i.test(msg)) {
+            showError(i18n.get('connectionTimeout') || 'Connection timed out');
+          } else {
+            // Own translation text that intentionally contains <br> markup
+            showError(i18n.get('errorCorsNetwork') || 'Network error connecting to YOURLS server', true);
+          }
         });
     });
   }
@@ -359,23 +373,35 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
   
-  function showResult(shortUrl) {
+  function showResult(shortUrl, alreadyExisted = false) {
     if (!resultContainer || !shortUrlInput) return;
     
     if (errorContainer) errorContainer.style.display = 'none';
     resultContainer.style.display = 'block';
     shortUrlInput.value = shortUrl;
     
+    // Tell the user when this URL had been shortened before
+    if (resultNote) {
+      resultNote.textContent = alreadyExisted ? i18n.get('urlAlreadyExisted') : '';
+      resultNote.style.display = alreadyExisted ? 'block' : 'none';
+    }
+    
     // Focus and select for easier manual copying
     shortUrlInput.focus();
     shortUrlInput.select();
   }
   
-  function showError(message) {
+  // Shows an error. Messages are plain text by default; pass isHtml=true ONLY for our own
+  // translation strings (never for text that comes from the server or the page URL).
+  function showError(message, isHtml = false) {
     if (!errorContainer || !errorMessage) return;
     
     if (resultContainer) resultContainer.style.display = 'none';
     errorContainer.style.display = 'block';
-    errorMessage.innerHTML = message;
+    if (isHtml) {
+      errorMessage.innerHTML = message;
+    } else {
+      errorMessage.textContent = message;
+    }
   }
 });

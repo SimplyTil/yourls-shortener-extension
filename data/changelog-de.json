@@ -1,6 +1,48 @@
 {
   "versions": [
     {
+      "version": "1.4.0",
+      "date": "Dezember 2026",
+      "changes": [
+        {
+          "type": "new",
+          "text": "Massen-URL-Kürzer in den Einstellungen: viele URLs auf einmal kürzen, eine pro Zeile"
+        },
+        {
+          "type": "new",
+          "text": "Bereits gekürzte URLs zeigen jetzt den vorhandenen Kurzlink statt eines Fehlers"
+        },
+        {
+          "type": "new",
+          "text": "Dunkelmodus, der dem System- oder Browser-Design folgt"
+        },
+        {
+          "type": "improved",
+          "text": "Bessere Nutzererfahrung durch verbessertes Design: einheitliche Linien-Icons, flacherer Look und bessere Tastaturbedienung"
+        },
+        {
+          "type": "improved",
+          "text": "Das Dashboard zeigt jetzt die neuesten Links; die Analyse zeigt nur noch echte Serverdaten (Schätzwerte entfernt)"
+        },
+        {
+          "type": "improved",
+          "text": "Klarere, lokalisierte Fehlermeldungen, auch mit der Serverantwort beim Verbindungstest"
+        },
+        {
+          "type": "fixed",
+          "text": "Speichern-Button bestätigt jetzt das Speichern; Auto-Speichern stoppt nicht mehr nach unvollständigen Eingaben"
+        },
+        {
+          "type": "fixed",
+          "text": "Kontextmenü: Markierter Text wird nicht mehr als verstecktes Keyword gesendet, veraltete Daten werden ignoriert, und ein Ersatzfenster öffnet sich, wenn das Popup nicht geöffnet werden kann"
+        },
+        {
+          "type": "fixed",
+          "text": "Der Aktualisieren-Button im Dashboard bleibt nicht mehr deaktiviert; Zähler zeigen keine falschen Werte mehr"
+        }
+      ]
+    },
+    {
       "version": "1.3.2",
       "date": "Februar 2026",
       "changes": [

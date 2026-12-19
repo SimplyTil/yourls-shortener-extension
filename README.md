@@ -19,7 +19,7 @@ A modern browser extension for quickly shortening URLs with your own [YOURLS](ht
 - **Top performing links** with detailed click analytics
 - **Server information** including YOURLS version and database statistics
 - **Data export** functionality for further analysis
-- **Visual charts** and animated counters for better data presentation
+- **Animated counters** for better data presentation
 
 ### Multi-Server Support
 - **Primary and additional server** configurations
@@ -141,7 +141,7 @@ Click the extension icon, then open settings and go to the "Dashboard" tab to:
 ## 📜 License
 
 ```
-Copyright 2025 YOURLS Link Shortener Contributors
+Copyright 2025-2026 YOURLS Link Shortener Contributors
 
 Licensed under the GNU General Public License v3.0 (GPL-3.0)
 You may obtain a copy of the License at

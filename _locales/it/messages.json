@@ -171,7 +171,7 @@
     "message": "Testa Connessione Aggiuntiva"
   },
   "footerText": {
-    "message": "Creato con ❤ in Germania"
+    "message": "Creato con <svg class='icon icon-heart' aria-hidden='true'><use href='#i-heart'/></svg> in Germania"
   },
   "generalTab": {
     "message": "Generale"
@@ -389,7 +389,58 @@
   "toggleDescription": {
     "message": "Aggiungi un secondo server per passare tra diverse istanze YOURLS"
   },
-  "supportOnKofi": {
-    "message": "Supporta su Ko-fi"
+  "qrUnavailable": {
+    "message": "QR code non disponibile"
+  },
+  "saveQr": {
+    "message": "Salva QR"
+  },
+  "bulkShortenerTitle": {
+    "message": "Accorciatore URL in blocco"
+  },
+  "bulkShortenerDescription": {
+    "message": "Accorcia più URL contemporaneamente — uno per riga"
+  },
+  "bulkUrlsLabel": {
+    "message": "URL da accorciare"
+  },
+  "bulkUrlsPlaceholder": {
+    "message": "https://example.com/page-one\nhttps://example.com/page-two\nhttps://example.com/page-three"
+  },
+  "bulkUrlsHelp": {
+    "message": "Inserisci un URL per riga. Gli URL non validi verranno saltati."
+  },
+  "bulkServerLabel": {
+    "message": "Server"
+  },
+  "bulkShortenButton": {
+    "message": "Accorcia tutti"
+  },
+  "bulkCopyAll": {
+    "message": "Copia tutti"
+  },
+  "bulkProcessing": {
+    "message": "Elaborazione..."
+  },
+  "bulkSuccessLabel": {
+    "message": "accorciati"
+  },
+  "urlAlreadyExisted": {
+    "message": "Questo URL è già stato accorciato. Viene mostrato il link breve esistente."
+  },
+  "serverOnline": {
+    "message": "Online"
+  },
+  "exportFailed": {
+    "message": "Esportazione non riuscita. Riprova."
+  },
+  "changelogTypeNew": {
+    "message": "Novità"
+  },
+  "changelogTypeImproved": {
+    "message": "Migliorato"
+  },
+  "changelogTypeFixed": {
+    "message": "Corretto"
   }
 }

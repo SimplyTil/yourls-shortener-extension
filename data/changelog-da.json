@@ -1,6 +1,48 @@
 {
   "versions": [
     {
+      "version": "1.4.0",
+      "date": "December 2026",
+      "changes": [
+        {
+          "type": "new",
+          "text": "Masse-URL-forkorter i indstillingerne: forkort mange URL'er på én gang, én pr. linje"
+        },
+        {
+          "type": "new",
+          "text": "Allerede forkortede URL'er viser nu det eksisterende korte link i stedet for en fejl"
+        },
+        {
+          "type": "new",
+          "text": "Mørk tilstand, der følger systemets eller browserens tema"
+        },
+        {
+          "type": "improved",
+          "text": "Bedre brugeroplevelse med et forbedret design: ensartede linjeikoner, et fladere udseende og bedre tastaturbrug"
+        },
+        {
+          "type": "improved",
+          "text": "Dashboardet viser nu de nyeste links; analyser viser kun rigtige serverdata (estimater fjernet)"
+        },
+        {
+          "type": "improved",
+          "text": "Tydeligere, lokaliserede fejlmeddelelser, inklusive serverens svar ved test af forbindelsen"
+        },
+        {
+          "type": "fixed",
+          "text": "Gem-knappen bekræfter nu, at der er gemt; automatisk gemning stopper ikke længere efter ufuldstændig indtastning"
+        },
+        {
+          "type": "fixed",
+          "text": "Kontekstmenu: Markeret tekst sendes ikke længere som skjult nøgleord, forældede data ignoreres, og et reservevindue åbnes, hvis pop op-vinduet ikke kan åbnes"
+        },
+        {
+          "type": "fixed",
+          "text": "Opdater-knappen på dashboardet forbliver ikke længere deaktiveret; tællere viser ikke længere forkerte værdier"
+        }
+      ]
+    },
+    {
       "version": "1.3.2",
       "date": "Februar 2026",
       "changes": [

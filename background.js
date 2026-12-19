@@ -36,51 +36,54 @@ chrome.runtime.onInstalled.addListener(async () => {
   }
 });
 
-// Handle context menu item clicks
-chrome.contextMenus.onClicked.addListener((info, tab) => {
-  if (info.menuItemId === 'shortenLink') {
-    // Store the link URL to be used by the popup
-    chrome.storage.local.set({ 'contextMenuUrl': info.linkUrl }, () => {
-      // Check for storage errors
-      if (chrome.runtime.lastError) {
-        console.error('Error saving contextMenuUrl:', chrome.runtime.lastError);
-      }
-    });
-    
-    // If text is selected, use it as the keyword
-    if (info.selectionText) {
-      chrome.storage.local.set({ 'selectedText': info.selectionText }, () => {
-        if (chrome.runtime.lastError) {
-          console.error('Error saving selectedText:', chrome.runtime.lastError);
-        }
+// Open the popup; fall back to a small popup window if openPopup() is unavailable or rejected.
+// Note: in MV3 chrome.action.openPopup() returns a Promise (Chrome 127+), so a plain try/catch is not enough.
+async function openPopupOrFallback() {
+  try {
+    if (typeof chrome.action.openPopup !== 'function') {
+      throw new Error('chrome.action.openPopup is not available');
+    }
+    await chrome.action.openPopup();
+  } catch (e) {
+    console.warn('Unable to open popup programmatically, using fallback window:', e);
+    try {
+      await chrome.windows.create({
+        url: chrome.runtime.getURL('popup.html'),
+        type: 'popup',
+        width: 420,
+        height: 620
       });
-    }
-    
-    // Try to open the popup - fallback to opening options page if not supported
-    try {
-      chrome.action.openPopup();
-    } catch (e) {
-      console.warn('Unable to open popup programmatically:', e);
-      // Fallback: some browsers don't support openPopup()
-      chrome.tabs.create({ url: chrome.runtime.getURL('popup.html') });
-    }
-  } 
-  else if (info.menuItemId === 'shortenPage') {
-    // Store the selected text to be used as keyword
-    chrome.storage.local.set({ 'selectedText': info.selectionText }, () => {
-      if (chrome.runtime.lastError) {
-        console.error('Error saving selectedText:', chrome.runtime.lastError);
-      }
-    });
-    
-    // Try to open the popup
-    try {
-      chrome.action.openPopup();
-    } catch (e) {
-      console.warn('Unable to open popup programmatically:', e);
-      chrome.tabs.create({ url: chrome.runtime.getURL('popup.html') });
+    } catch (err) {
+      console.error('Fallback popup window failed:', err);
     }
   }
+}
+
+// Handle context menu item clicks
+chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+  let url = '';
+  let text = '';
+
+  if (info.menuItemId === 'shortenLink') {
+    url = info.linkUrl || '';
+    text = info.selectionText || '';
+  } else if (info.menuItemId === 'shortenPage') {
+    url = info.pageUrl || (tab && tab.url) || '';
+    text = info.selectionText || '';
+  } else {
+    return;
+  }
+
+  try {
+    // One timestamped entry; the popup consumes and removes it, and ignores stale entries.
+    await chrome.storage.local.set({
+      contextMenuData: { url, text, ts: Date.now() }
+    });
+  } catch (error) {
+    console.error('Error saving context menu data:', error);
+  }
+
+  await openPopupOrFallback();
 });
 
 // Listen for language change to update context menu titles
@@ -111,35 +114,75 @@ chrome.storage.onChanged.addListener(async (changes, area) => {
   }
 });
 
-// Listen for messages from popup to handle API requests
+// Parse a JSON response body, tolerating things that servers sometimes put around it:
+// a UTF-8 BOM, or PHP warnings/notices printed before or after the JSON object.
+function parseJsonLenient(text) {
+  if (typeof text !== 'string') return null;
+  const cleaned = text.replace(/^\uFEFF/, '').trim();
+  try {
+    return JSON.parse(cleaned);
+  } catch (e) {
+    // fall through to extracting the outermost {...}
+  }
+  const start = cleaned.indexOf('{');
+  const end = cleaned.lastIndexOf('}');
+  if (start !== -1 && end > start) {
+    try {
+      return JSON.parse(cleaned.slice(start, end + 1));
+    } catch (e) {
+      // give up
+    }
+  }
+  return null;
+}
+
+// Listen for messages from popup/settings to handle API requests
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.action === 'makeApiRequest') {
+    const REQUEST_TIMEOUT_MS = 25000;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
     // Make API request from background script to help bypass CORS
     fetch(message.url, {
       method: message.method || 'POST',
       body: message.body,
       headers: message.headers || {
         'Content-Type': 'application/x-www-form-urlencoded'
-      }
+      },
+      signal: controller.signal
     })
-    .then(response => {
-      // Handle non-200 responses properly
-      if (!response.ok) {
-        return Promise.reject(new Error(`HTTP error ${response.status}: ${response.statusText}`));
+    .then(async response => {
+      // YOURLS reports many API-level problems (e.g. "URL already exists", "keyword taken",
+      // invalid signature) with HTTP 4xx *and* a meaningful JSON body. Always try to read the
+      // body so the caller can inspect it; only fail if it is not JSON.
+      const text = await response.text();
+      const data = parseJsonLenient(text);
+
+      if (data !== null && typeof data === 'object') {
+        return { success: true, data: data, httpStatus: response.status, ok: response.ok };
       }
-      return response.json();
+
+      // Not JSON: include a short, tag-free excerpt of what the server sent to make this debuggable
+      const excerpt = text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
+      const status = `${response.status}${response.statusText ? ' ' + response.statusText : ''}`;
+      throw new Error(response.ok
+        ? `Invalid JSON response from server${excerpt ? ': ' + excerpt : ''}`
+        : `HTTP error ${status}${excerpt ? ': ' + excerpt : ''}`);
     })
-    .then(data => {
-      sendResponse({ success: true, data: data });
+    .then(result => {
+      sendResponse(result);
     })
     .catch(error => {
       console.error('API request error:', error);
-      sendResponse({ 
-        success: false, 
-        error: error.message || 'Unknown error occurred'
+      const timedOut = error && error.name === 'AbortError';
+      sendResponse({
+        success: false,
+        error: timedOut ? 'API request timed out' : (error.message || 'Unknown error occurred')
       });
-    });
-    
+    })
+    .finally(() => clearTimeout(timeoutId));
+
     // Return true to indicate we will send a response asynchronously
     return true;
   }

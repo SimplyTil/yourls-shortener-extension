@@ -1,6 +1,6 @@
 document.addEventListener('DOMContentLoaded', async () => {
   // Use shared utilities
-  const { clipboard: clipboardUtils, dom: domUtils } = window.utils;
+  const { clipboard: clipboardUtils, dom: domUtils, api: apiUtils, url: urlUtils } = window.utils;
   
   // Initialize i18n
   try {
@@ -19,6 +19,17 @@ document.addEventListener('DOMContentLoaded', async () => {
   
   // Use shared DOM utility for element access
   const getElement = domUtils.getElement;
+  
+  // Icons come from the SVG sprite in settings.html
+  const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+  const ICON_COPY = icon('copy');
+  const ICON_CHECK = icon('check');
+  
+  // Keep the document language in sync (screen readers, hyphenation, font selection)
+  const applyDocumentLanguage = () => {
+    document.documentElement.setAttribute('lang', i18n.getCurrentLanguage().replace('_', '-'));
+  };
+  applyDocumentLanguage();
   
   // Helper function to get or create dynamic elements
   function getOrCreateElement(id, tagName = 'div', className = '') {
@@ -129,12 +140,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       
       // Use cached data if available for this language
       if (changelogCache[currentLang]) {
-        console.log(`Using cached changelog data for ${currentLang}`);
         renderChangelog(changelogCache[currentLang]);
         return;
       }
-      
-      console.log(`Fetching changelog data for language: ${currentLang}`);
       
       // Try to load changelog for current language
       let changelogData;
@@ -144,7 +152,6 @@ document.addEventListener('DOMContentLoaded', async () => {
           throw new Error(`Changelog not found for ${currentLang}`);
         }
         changelogData = await response.json();
-        console.log(`Successfully loaded changelog for ${currentLang}`);
       } catch (error) {
         console.warn(`Failed to load changelog for ${currentLang}, falling back to English:`, error);
         
@@ -154,7 +161,6 @@ document.addEventListener('DOMContentLoaded', async () => {
           throw new Error(`Failed to load fallback English changelog: ${fallbackResponse.status}`);
         }
         changelogData = await fallbackResponse.json();
-        console.log('Successfully loaded English fallback changelog');
       }
       
       // Cache the data for this language
@@ -206,9 +212,17 @@ document.addEventListener('DOMContentLoaded', async () => {
             const itemEl = document.createElement('li');
             itemEl.className = 'changelog-item';
             
+            // Flat icon badge per change type (the optional "emoji" field in the data is ignored)
+            const knownTypes = { new: ['plus', 'changelogTypeNew'], improved: ['arrow-up', 'changelogTypeImproved'], fixed: ['check', 'changelogTypeFixed'] };
+            const typeKey = knownTypes[change.type] ? change.type : 'other';
             const typeEl = document.createElement('span');
-            typeEl.className = `changelog-type ${change.type || 'other'}`;
-            typeEl.textContent = change.emoji || '•';
+            typeEl.className = `changelog-type ${typeKey}`;
+            if (knownTypes[typeKey]) {
+              typeEl.innerHTML = icon(knownTypes[typeKey][0]);
+              typeEl.title = i18n.get(knownTypes[typeKey][1]);
+            } else {
+              typeEl.textContent = '•';
+            }
             
             const textEl = document.createElement('span');
             textEl.textContent = change.text || '';
@@ -269,6 +283,164 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
   
+  // ── Bulk URL Shortener ────────────────────────────────────────────────
+  const bulkTextarea = getElement('bulk_urls');
+  const bulkShortenBtn = getElement('bulk_shorten_btn');
+  const bulkProgress = getElement('bulk_progress');
+  const bulkProgressFill = getElement('bulk_progress_fill');
+  const bulkProgressText = getElement('bulk_progress_text');
+  const bulkResults = getElement('bulk_results');
+  const bulkResultsList = getElement('bulk_results_list');
+  const bulkResultsCount = getElement('bulk_results_count');
+  const bulkCopyAll = getElement('bulk_copy_all');
+  const bulkServerSelector = getElement('bulk_server_selector');
+  const bulkServerSelect = getElement('bulk_server_select');
+  const bulkAdditionalOption = getElement('bulk_additional_option');
+  
+  // Show bulk server selector if additional server is enabled
+  chrome.storage.sync.get(['enable_additional_server', 'additional_server_name'], (s) => {
+    if (s.enable_additional_server && bulkServerSelector) {
+      bulkServerSelector.style.display = 'block';
+      if (bulkAdditionalOption) {
+        bulkAdditionalOption.textContent = s.additional_server_name || i18n.get('additionalServerOption');
+      }
+    }
+  });
+  
+  if (bulkShortenBtn) {
+    bulkShortenBtn.addEventListener('click', () => startBulkShorten());
+  }
+  
+  if (bulkCopyAll) {
+    bulkCopyAll.addEventListener('click', () => {
+      const shortUrls = Array.from(bulkResultsList.querySelectorAll('.bulk-result-short'))
+        .map(el => el.textContent)
+        .filter(Boolean);
+      if (shortUrls.length) {
+        clipboardUtils.copyWithFeedback(
+          shortUrls.join('\n'),
+          bulkCopyAll,
+          i18n.get('copiedButton') || 'Copied!',
+          i18n.get('bulkCopyAll') || 'Copy All'
+        );
+      }
+    });
+  }
+  
+  async function startBulkShorten() {
+    if (!bulkTextarea) return;
+    
+    const lines = bulkTextarea.value.split('\n').map(l => l.trim()).filter(Boolean);
+    if (!lines.length) return;
+    
+    // Filter valid URLs
+    const urls = lines.filter(l => urlUtils.isValid(l));
+    if (!urls.length) return;
+    
+    // Get server settings
+    const settings = await new Promise(resolve => {
+      chrome.storage.sync.get([
+        'yourls_url', 'yourls_key',
+        'additional_yourls_url', 'additional_yourls_key',
+        'enable_additional_server'
+      ], resolve);
+    });
+    
+    const useBulkAdditional = bulkServerSelect && bulkServerSelect.value === 'additional' &&
+      settings.enable_additional_server;
+    const baseUrl = (useBulkAdditional ? settings.additional_yourls_url : settings.yourls_url) || '';
+    const apiKey = (useBulkAdditional ? settings.additional_yourls_key : settings.yourls_key) || '';
+    
+    if (!baseUrl || !apiKey) return;
+    
+    const sanitizedBase = baseUrl.trim().replace(/\/$/, '');
+    const apiUrl = `${sanitizedBase}/yourls-api.php`;
+    
+    // UI: show progress, disable button
+    bulkShortenBtn.disabled = true;
+    bulkShortenBtn.textContent = i18n.get('bulkProcessing') || 'Processing...';
+    if (bulkProgress) bulkProgress.style.display = 'flex';
+    if (bulkResults) bulkResults.style.display = 'none';
+    if (bulkResultsList) bulkResultsList.innerHTML = '';
+    
+    const results = [];
+    
+    try {
+      for (let i = 0; i < urls.length; i++) {
+        // Update progress
+        const pct = Math.round(((i + 1) / urls.length) * 100);
+        if (bulkProgressFill) bulkProgressFill.style.width = `${pct}%`;
+        if (bulkProgressText) bulkProgressText.textContent = `${i + 1} / ${urls.length}`;
+        
+        try {
+          const data = await apiUtils.request(apiUrl, {
+            signature: apiKey,
+            action: 'shorturl',
+            format: 'json',
+            url: urls[i]
+          });
+          
+          // Success, or "already shortened" (error:url) which still carries the existing short URL
+          const result = apiUtils.getShortUrl(data);
+          if (result) {
+            results.push({ url: urls[i], shortUrl: result.shortUrl, ok: true, existed: result.alreadyExisted });
+          } else {
+            results.push({ url: urls[i], error: apiUtils.describeError(data, i18n), ok: false });
+          }
+        } catch (e) {
+          results.push({ url: urls[i], error: e.message || 'Error', ok: false });
+        }
+      }
+    } finally {
+      // Render results and always restore the UI, even if something unexpected threw
+      renderBulkResults(results);
+      bulkShortenBtn.disabled = false;
+      bulkShortenBtn.textContent = i18n.get('bulkShortenButton') || 'Shorten All';
+      if (bulkProgress) bulkProgress.style.display = 'none';
+    }
+  }
+  
+  function renderBulkResults(results) {
+    if (!bulkResults || !bulkResultsList) return;
+    
+    const successCount = results.filter(r => r.ok).length;
+    const totalCount = results.length;
+    
+    if (bulkResultsCount) {
+      bulkResultsCount.textContent = `${successCount} / ${totalCount} ${i18n.get('bulkSuccessLabel') || 'shortened'}`;
+    }
+    
+    bulkResultsList.innerHTML = results.map(r => {
+      if (r.ok) {
+        const safeOriginal = domUtils.sanitize(r.url);
+        const safeShort = domUtils.sanitize(r.shortUrl);
+        const existedTitle = r.existed ? domUtils.sanitize(i18n.get('urlAlreadyExisted')) : '';
+        return `<div class="bulk-result-item success">
+          <span class="bulk-result-original" title="${safeOriginal}">${safeOriginal}</span>
+          <span class="bulk-result-short"${r.existed ? ` title="${existedTitle}"` : ''}>${safeShort}</span>
+          <button class="bulk-result-copy" data-url="${safeShort}" title="${domUtils.sanitize(i18n.get('copyLinkTitle') || 'Copy')}" aria-label="${domUtils.sanitize(i18n.get('copyLinkTitle') || 'Copy')} ${safeShort}">${ICON_COPY}</button>
+        </div>`;
+      } else {
+        const safeOriginal = domUtils.sanitize(r.url);
+        const safeError = domUtils.sanitize(r.error);
+        return `<div class="bulk-result-item error">
+          <span class="bulk-result-original" title="${safeOriginal}">${safeOriginal}</span>
+          <span class="bulk-result-error-text">${safeError}</span>
+        </div>`;
+      }
+    }).join('');
+    
+    // Attach copy handlers
+    bulkResultsList.querySelectorAll('.bulk-result-copy').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const url = btn.getAttribute('data-url');
+        copyToClipboard(url, btn);
+      });
+    });
+    
+    bulkResults.style.display = 'block';
+  }
+  
   // Populate language dropdown
   if (languageSelect) {
     const languages = i18n.getAvailableLanguages();
@@ -290,6 +462,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     languageSelect.addEventListener('change', async () => {
       const newLang = languageSelect.value;
       await i18n.changeLanguage(newLang);
+      applyDocumentLanguage();
       
       // Set RTL direction if needed
       if (i18n.isRtl()) {
@@ -317,7 +490,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   const dashboardAdditionalOption = getElement('dashboard-additional-option');
   
   let currentDashboardServer = 'primary';
-  let dashboardData = {};
   
   if (refreshDashboardButton) {
     refreshDashboardButton.addEventListener('click', () => {
@@ -356,11 +528,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   
   // Function to animate counter values with optimized rendering
   function animateCounter(element, start, end, duration = 1000) {
-    if (!element || start === end) return;
+    if (!element) return;
     
-    // Skip animation for small values or when browser is reducing motion
+    // Also covers start === end, otherwise a value of 0 would leave the "-" placeholder in place
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion || (Math.abs(end - start) < 5)) {
+    if (start === end || prefersReducedMotion || (Math.abs(end - start) < 5)) {
       element.textContent = typeof end === 'number' && end % 1 !== 0 ? 
         end.toFixed(1) : 
         end.toLocaleString();
@@ -372,9 +544,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     const isDecimal = end.toString().includes('.');
     
     // Use requestAnimationFrame for smooth animation
-    function updateCounter(currentTime) {
-      const elapsed = currentTime - startTime;
-      const progress = Math.min(elapsed / duration, 1);
+    function updateCounter() {
+      // performance.now() instead of the rAF timestamp, which can be older than startTime
+      const elapsed = performance.now() - startTime;
+      // never go below 0
+      const progress = Math.min(Math.max(elapsed / duration, 0), 1);
       
       // Easing function for smooth animation
       const easeOutQuart = 1 - Math.pow(1 - progress, 4);
@@ -406,9 +580,20 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Dashboard loading timeout ID for cancellation
   let dashboardTimeout = null;
   
+  // Reset the dashboard loading state (button + pending timeout)
+  function resetDashboardState() {
+    if (refreshDashboardButton) {
+      refreshDashboardButton.classList.remove('loading');
+      refreshDashboardButton.disabled = false;
+    }
+    
+    if (dashboardTimeout) {
+      clearTimeout(dashboardTimeout);
+      dashboardTimeout = null;
+    }
+  }
+  
   function loadDashboardData(forceRefresh = false) {
-    const dashboardContent = getElement('dashboard_content');
-    const dashboardError = getElement('dashboard_error');
     const totalLinksEl = getElement('total_links');
     const totalClicksEl = getElement('total_clicks');
     const avgClicksEl = getElement('avg_clicks');
@@ -479,7 +664,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (!forceRefresh && 
           dashboardCache[cacheKey].data && 
           (now - dashboardCache[cacheKey].timestamp) < cacheTTL) {
-        // Use cached data
+        // Use cached data (rendering also resets the loading state of the refresh button)
         renderDashboardData(dashboardCache[cacheKey].data, baseUrl);
         return;
       }
@@ -489,181 +674,39 @@ document.addEventListener('DOMContentLoaded', async () => {
         `${baseUrl}yourls-api.php` : 
         `${baseUrl}/yourls-api.php`;
       
-      console.log('Loading dashboard data from server:', apiUrl);
+      // The "stats" action returns the global stats AND a list of links. With filter=last the
+      // list contains the most recently created links (filter=top would be the most clicked).
+      const recentParams = { signature: apiKey, action: 'stats', filter: 'last', limit: '10', format: 'json' };
+      const plainParams = { signature: apiKey, action: 'stats', format: 'json' };
       
-      // Try multiple approaches to get links data
-      const statsParams = new URLSearchParams();
-      statsParams.append('signature', apiKey);
-      statsParams.append('action', 'stats');
-      statsParams.append('format', 'json');
-      
-      // First try to get basic stats
-      chrome.runtime.sendMessage({
-        action: 'makeApiRequest',
-        url: apiUrl,
-        method: 'POST',
-        body: statsParams.toString(),
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-          'Accept': 'application/json'
-        }
-      }, response => {
-        if (response && response.success && response.data && response.data.stats) {
-          const statsData = response.data;
-          console.log('Stats data received:', statsData);
+      apiUtils.request(apiUrl, recentParams)
+        .catch(() => null)
+        // Fallback for servers that reject the filter: plain stats without a link list
+        .then(data => (data && data.stats) ? data : apiUtils.request(apiUrl, plainParams))
+        .then(data => {
+          if (!data || !data.stats) {
+            throw new Error(data && data.message ? data.message : 'No stats in response');
+          }
           
-          // Now try to get links data using different methods
-          tryGetLinksData(apiUrl, apiKey, statsData);
-        } else {
-          console.error('Stats API error:', response ? response.error : 'No response');
-          resetDashboardState();
+          const responseData = {
+            stats: data.stats,
+            links: data.links || {}
+          };
+          
+          // Cache the data
+          dashboardCache[cacheKey].data = responseData;
+          dashboardCache[cacheKey].timestamp = now;
+          
+          renderDashboardData(responseData, baseUrl);
+        })
+        .catch(error => {
+          console.error('Dashboard error:', error);
           showDashboardError(i18n.get('dashboardError') || 'Unable to load dashboard data');
-        }
-      });
-      
-      // Function to try different methods to get links
-      function tryGetLinksData(apiUrl, apiKey, statsData) {
-        // Method 1: Try db-stats action
-        const dbStatsParams = new URLSearchParams();
-        dbStatsParams.append('signature', apiKey);
-        dbStatsParams.append('action', 'db-stats');
-        dbStatsParams.append('format', 'json');
-        
-        chrome.runtime.sendMessage({
-          action: 'makeApiRequest',
-          url: apiUrl,
-          method: 'POST',
-          body: dbStatsParams.toString(),
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-            'Accept': 'application/json'
-          }
-        }, dbStatsResponse => {
-          let linksData = {};
-          
-          if (dbStatsResponse && dbStatsResponse.success && dbStatsResponse.data) {
-            console.log('DB Stats response:', dbStatsResponse.data);
-            
-            // Check different possible structures
-            if (dbStatsResponse.data.links && typeof dbStatsResponse.data.links === 'object') {
-              linksData = dbStatsResponse.data.links;
-              console.log('Found links in db-stats response:', Object.keys(linksData).length, 'links');
-            } else if (dbStatsResponse.data.db && dbStatsResponse.data.db.links) {
-              linksData = dbStatsResponse.data.db.links;
-              console.log('Found links in db.links:', Object.keys(linksData).length, 'links');
-            } else if (Array.isArray(dbStatsResponse.data)) {
-              // Some YOURLS versions return an array
-              const linksArray = dbStatsResponse.data;
-              linksData = {};
-              linksArray.forEach((link, index) => {
-                linksData[index] = link;
-              });
-              console.log('Converted array to links object:', Object.keys(linksData).length, 'links');
-            }
-          }
-          
-          // If db-stats didn't work, try alternative method
-          if (Object.keys(linksData).length === 0) {
-            console.log('db-stats failed or returned no links, trying alternative method');
-            tryAlternativeLinksMethod(apiUrl, apiKey, statsData);
-          } else {
-            // Success with db-stats
-            finalizeDashboardData(statsData, linksData);
-          }
         });
-      }
-      
-      // Method 2: Try getting links through stats action with filter
-      function tryAlternativeLinksMethod(apiUrl, apiKey, statsData) {
-        const statsWithLinksParams = new URLSearchParams();
-        statsWithLinksParams.append('signature', apiKey);
-        statsWithLinksParams.append('action', 'stats');
-        statsWithLinksParams.append('filter', 'top');
-        statsWithLinksParams.append('limit', '10');
-        statsWithLinksParams.append('format', 'json');
-        
-        chrome.runtime.sendMessage({
-          action: 'makeApiRequest',
-          url: apiUrl,
-          method: 'POST',
-          body: statsWithLinksParams.toString(),
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-            'Accept': 'application/json'
-          }
-        }, altResponse => {
-          let linksData = {};
-          
-          if (altResponse && altResponse.success && altResponse.data) {
-            console.log('Alternative stats response:', altResponse.data);
-            
-            // Check for links in the response
-            if (altResponse.data.links && typeof altResponse.data.links === 'object') {
-              linksData = altResponse.data.links;
-              console.log('Found links in alternative stats:', Object.keys(linksData).length, 'links');
-            }
-          }
-          
-          // Final attempt: use URL shortener history API if available
-          if (Object.keys(linksData).length === 0) {
-            console.log('Alternative stats failed, trying URL history method');
-            tryUrlHistoryMethod(apiUrl, apiKey, statsData);
-          } else {
-            finalizeDashboardData(statsData, linksData);
-          }
-        });
-      }
-      
-      // Method 3: Try to get recent URLs through shorturl action (this won't work but shows the attempt)
-      function tryUrlHistoryMethod(apiUrl, apiKey, statsData) {
-        console.log('No links data available from API, will show stats only');
-        // Just proceed with empty links data
-        finalizeDashboardData(statsData, {});
-      }
-      
-      // Finalize and render the dashboard
-      function finalizeDashboardData(statsData, linksData) {
-        resetDashboardState();
-        
-        const responseData = {
-          stats: statsData.stats,
-          links: linksData || {}
-        };
-        
-        console.log('Final dashboard data:', {
-          statsKeys: Object.keys(responseData.stats),
-          linksCount: Object.keys(responseData.links).length
-        });
-        
-        // Cache the data
-        const cacheKey = useAdditional ? 'additional' : 'primary';
-        dashboardCache[cacheKey].data = responseData;
-        dashboardCache[cacheKey].timestamp = now;
-        
-        renderDashboardData(responseData, baseUrl);
-      }
-      
-      // Helper to reset dashboard loading state
-      function resetDashboardState() {
-        if (refreshDashboardButton) {
-          refreshDashboardButton.classList.remove('loading');
-          refreshDashboardButton.disabled = false;
-        }
-        
-        if (dashboardTimeout) {
-          clearTimeout(dashboardTimeout);
-          dashboardTimeout = null;
-        }
-      }
     });
     
     // Set timeout for long-running requests
     dashboardTimeout = setTimeout(() => {
-      if (refreshDashboardButton) {
-        refreshDashboardButton.classList.remove('loading');
-        refreshDashboardButton.disabled = false;
-      }
-      
       showDashboardError(i18n.get('dashboardTimeout') || 'Dashboard request timed out');
     }, 15000); // 15-second timeout
   }
@@ -703,7 +746,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     
     if (serverStatusEl) {
-      serverStatusEl.textContent = '✓ Online';
+      serverStatusEl.textContent = i18n.get('serverOnline') || 'Online';
       serverStatusEl.style.color = 'var(--color-emerald-600)';
     }
     
@@ -713,22 +756,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Render the links
     renderRecentLinks(data.links, recentLinksList);
     
-    // Clear any pending timeout
-    if (dashboardTimeout) {
-      clearTimeout(dashboardTimeout);
-      dashboardTimeout = null;
-    }
+    // Done: re-enable the refresh button and clear any pending timeout
+    resetDashboardState();
   }
   
   // Separate function to render links
   function renderRecentLinks(links, recentLinksList) {
     if (!recentLinksList) return;
     
-    console.log('Rendering recent links:', links);
-    
     if (!links || Object.keys(links).length === 0) {
-      console.log('No links to display');
-      recentLinksList.innerHTML = `<div class="loading-state">${i18n.get('noLinksFound') || 'No links found'}</div>`;
+        recentLinksList.innerHTML = `<div class="loading-state">${i18n.get('noLinksFound') || 'No links found'}</div>`;
       return;
     }
     
@@ -736,12 +773,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     const linksArray = Object.values(links);
     
     if (linksArray.length === 0) {
-      console.log('Links array is empty');
       recentLinksList.innerHTML = `<div class="loading-state">${i18n.get('noLinksFound') || 'No links found'}</div>`;
       return;
     }
-    
-    console.log('Processing links array:', linksArray.length, 'items');
     
     // Sort by timestamp (newest first) and take first 10
     const sortedLinks = linksArray
@@ -761,31 +795,20 @@ document.addEventListener('DOMContentLoaded', async () => {
       })
       .slice(0, 10);
     
-    console.log('Sorted links:', sortedLinks.length, 'items to display');
-    
     // Build HTML with template literal for better performance
     recentLinksList.innerHTML = '';
     
     const fragment = document.createDocumentFragment();
     
-    sortedLinks.forEach((link, index) => {
-      console.log(`Processing link ${index}:`, link);
-      
+    sortedLinks.forEach((link) => {
       // Handle different link data structures from different YOURLS versions
       const shortUrl = link.shorturl || link.short_url || link.url_short || '';
       const longUrl = link.url || link.long_url || link.url_long || '';
       const clicks = parseInt(link.clicks) || 0;
       
       // Sanitize data to prevent XSS
-      const sanitizedShortUrl = shortUrl ? 
-        shortUrl.replace(/[<>&"']/g, c => {
-          return {'<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;'}[c];
-        }) : '';
-      
-      const sanitizedUrl = longUrl ? 
-        longUrl.replace(/[<>&"']/g, c => {
-          return {'<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;'}[c];
-        }) : '';
+      const sanitizedShortUrl = domUtils.sanitize(shortUrl);
+      const sanitizedUrl = domUtils.sanitize(longUrl);
       
       if (!sanitizedShortUrl && !sanitizedUrl) {
         console.warn('Skipping link with no URL data:', link);
@@ -806,10 +829,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     data-url="${sanitizedShortUrl}" 
                     title="${i18n.get('copyLinkTitle') || 'Copy short URL'}" 
                     aria-label="${i18n.get('copyLinkTitle') || 'Copy'} ${sanitizedShortUrl}">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-              </svg>
+              ${ICON_COPY}
             </button>
           ` : ''}
         </div>
@@ -819,14 +839,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
     
     if (fragment.children.length === 0) {
-      console.log('No valid links found after processing');
       recentLinksList.innerHTML = `<div class="loading-state">${i18n.get('noLinksFound') || 'No links found'}</div>`;
       return;
     }
     
     recentLinksList.appendChild(fragment);
-    console.log('Successfully rendered', fragment.children.length, 'links');
-    
     // Add copy functionality to buttons
     const copyButtons = recentLinksList.querySelectorAll('.copy-button');
     if (copyButtons.length > 0) {
@@ -843,24 +860,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   function copyToClipboard(text, button) {
     if (!button || !text) return;
     
-    const copyIcon = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-      <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-    </svg>`;
-    const checkIcon = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-      <polyline points="20,6 9,17 4,12"></polyline>
-    </svg>`;
-    
     clipboardUtils.copy(text)
       .then(() => {
         button.classList.add('copied');
-        button.innerHTML = checkIcon;
+        button.innerHTML = ICON_CHECK;
         button.setAttribute('aria-label', `${i18n.get('copiedLinkTitle') || 'Copied'} ${text}`);
         
         setTimeout(() => {
           if (!button || !button.classList) return;
           button.classList.remove('copied');
-          button.innerHTML = copyIcon;
+          button.innerHTML = ICON_COPY;
           button.setAttribute('aria-label', `${i18n.get('copyLinkTitle') || 'Copy'} ${text}`);
         }, 2000);
       })
@@ -874,7 +883,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   
   // Save settings when the save button is clicked
   if (saveButton) {
-    saveButton.addEventListener('click', saveSettings);
+    // Never pass saveSettings directly: the click event would be mistaken for the isAutoSave flag
+    saveButton.addEventListener('click', () => {
+      saveSettings(false).catch(() => { /* already reported to the user via showStatus */ });
+    });
   }
   
   // Test connection when the test button is clicked
@@ -919,7 +931,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     showAutoSaveIndicator('saving');
     
     // Use the existing saveSettings function but with auto-save flag
-    saveSettings(true).then(() => {
+    saveSettings(true).then((saved) => {
+      if (!saved) {
+        // Form is incomplete/invalid (e.g. still typing) - silently skip instead of saving junk
+        hideAutoSaveIndicator();
+        return;
+      }
       showAutoSaveIndicator('saved');
       setTimeout(() => {
         hideAutoSaveIndicator();
@@ -1093,12 +1110,25 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
   
+  // Resolves to true when the settings were saved and to false when validation failed
+  // (nothing is saved then). Rejects only if the storage write itself fails.
   function saveSettings(isAutoSave = false) {
+    // Only an explicit `true` counts as auto-save (never a DOM event object)
+    isAutoSave = isAutoSave === true;
+    
+    // Report a validation problem (manual save only) and resolve with false
+    const invalid = (message) => {
+      if (!isAutoSave) {
+        showStatus(message, 'error');
+      }
+      return Promise.resolve(false);
+    };
+    
     // Check if required elements exist before accessing their values
     if (!yourlsUrlInput || !yourlsKeyInput || !askForKeywordCheckbox || 
         !autoCopyCheckbox || !languageSelect || !enableAdditionalServerCheckbox) {
       console.error('Required form elements not found');
-      return;
+      return Promise.resolve(false);
     }
     
     const yourlsUrl = yourlsUrlInput.value.trim();
@@ -1110,14 +1140,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     
     // Validate primary URL
     if (!yourlsUrl) {
-      showStatus(i18n.get('errorUrlRequired'), 'error');
-      return;
+      return invalid(i18n.get('errorUrlRequired'));
+    }
+    if (!urlUtils.isValid(yourlsUrl)) {
+      return invalid(i18n.get('errorInvalidUrl'));
     }
     
     // Validate primary key
     if (!yourlsKey) {
-      showStatus(i18n.get('errorTokenRequired'), 'error');
-      return;
+      return invalid(i18n.get('errorTokenRequired'));
     }
     
     // Ensure URL has a trailing slash
@@ -1127,8 +1158,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     let formattedAdditionalUrl = '';
     if (enableAdditionalServer) {
       if (!additionalYourlsUrlInput || !additionalYourlsKeyInput || !additionalServerNameInput) {
-        showStatus('Additional server form elements not found', 'error');
-        return;
+        return invalid('Additional server form elements not found');
       }
       
       const additionalYourlsUrl = additionalYourlsUrlInput.value.trim();
@@ -1136,18 +1166,18 @@ document.addEventListener('DOMContentLoaded', async () => {
       const additionalServerName = additionalServerNameInput.value.trim();
       
       if (!additionalYourlsUrl) {
-        showStatus(i18n.get('errorAdditionalUrlRequired'), 'error');
-        return;
+        return invalid(i18n.get('errorAdditionalUrlRequired'));
+      }
+      if (!urlUtils.isValid(additionalYourlsUrl)) {
+        return invalid(i18n.get('errorInvalidUrl'));
       }
       
       if (!additionalYourlsKey) {
-        showStatus(i18n.get('errorAdditionalTokenRequired'), 'error');
-        return;
+        return invalid(i18n.get('errorAdditionalTokenRequired'));
       }
       
       if (!additionalServerName) {
-        showStatus(i18n.get('errorAdditionalServerNameRequired'), 'error');
-        return;
+        return invalid(i18n.get('errorAdditionalServerNameRequired'));
       }
       
       // Ensure URL has a trailing slash
@@ -1171,7 +1201,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     
     // Only save additional server settings if enabled
-    if (enableAdditionalServer && additionalYourlsUrlInput && additionalYourlsKeyInput && additionalServerNameInput) {
+    if (enableAdditionalServer) {
       settings['additional_yourls_url'] = formattedAdditionalUrl;
       settings['additional_yourls_key'] = additionalYourlsKeyInput.value.trim();
       settings['additional_server_name'] = additionalServerNameInput.value.trim();
@@ -1190,9 +1220,10 @@ document.addEventListener('DOMContentLoaded', async () => {
           if (!isAutoSave) {
             showStatus(i18n.get('settingsSaved'), 'success');
           }
-          // Update dashboard server selector after saving settings
+          // Update dashboard/analytics server selectors after saving settings
           setupDashboardServerSelector(settings);
-          resolve();
+          setupAnalyticsServerSelector(settings);
+          resolve(true);
         }
       });
     });
@@ -1213,15 +1244,21 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
     
+    if (!urlUtils.isValid(yourlsUrl)) {
+      showTestResult(i18n.get('errorInvalidUrl'), 'error', resultDiv);
+      return;
+    }
+    
     // Format URL correctly
     const baseUrl = yourlsUrl.endsWith('/') ? yourlsUrl : `${yourlsUrl}/`;
     const apiUrl = `${baseUrl}yourls-api.php`;
     
-    // Create form data
-    const params = new URLSearchParams();
-    params.append('signature', yourlsKey);
-    params.append('action', 'stats');
-    params.append('format', 'json');
+    const resetTestButton = () => {
+      if (testButton) {
+        testButton.disabled = false;
+        testButton.textContent = i18n.get(isAdditional ? 'testAdditionalConnectionButton' : 'testConnectionButton');
+      }
+    };
     
     // Disable button and show testing message
     if (testButton) {
@@ -1231,64 +1268,43 @@ document.addEventListener('DOMContentLoaded', async () => {
     
     showTestResult(i18n.get('testingConnection'), '', resultDiv);
     
-    // Set timeout for long-running requests
+    // Set timeout for long-running requests; a late response must not overwrite the timeout message
+    let finished = false;
     const testTimeout = setTimeout(() => {
-      if (testButton) {
-        testButton.disabled = false;
-        testButton.textContent = i18n.get(isAdditional ? 'testAdditionalConnectionButton' : 'testConnectionButton');
-      }
+      finished = true;
+      resetTestButton();
       showTestResult(i18n.get('connectionTimeout') || 'Connection timed out', 'error', resultDiv);
     }, 10000); // 10-second timeout
     
-    // Send test request using background page to avoid CORS issues
-    chrome.runtime.sendMessage({
-      action: 'makeApiRequest',
-      url: apiUrl,
-      method: 'POST',
-      body: params.toString(),
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        'Accept': 'application/json'
-      }
-    }, response => {
-      // Clear timeout
-      clearTimeout(testTimeout);
-      
-      // Reset button state
-      if (testButton) {
-        testButton.disabled = false;
-        testButton.textContent = i18n.get(isAdditional ? 'testAdditionalConnectionButton' : 'testConnectionButton');
-      }
-      
-      if (response && response.success) {
-        const data = response.data;
-        if (data.status === 'fail') {
-          // Localize common YOURLS error messages
-          let errorMessage = data.message || 'API Error';
-          
-          // Check for known error messages and replace with localized versions
-          if (errorMessage.includes('Missing or malformed URL')) {
-            errorMessage = i18n.get('apiErrorMissingUrl');
-          } else if (errorMessage.includes('Keyword already exists')) {
-            errorMessage = i18n.get('apiErrorKeywordExists');
-          } else if (errorMessage.includes('already exists')) {
-            errorMessage = i18n.get('apiErrorUrlExists');
-          } else {
-            errorMessage = i18n.get('apiErrorUnknown', { message: errorMessage });
-          }
-          
-          showTestResult(i18n.get('connectionFailed', {error: errorMessage}), 'error', resultDiv);
-        } else if (data.stats || data.status === 'success') {
+    // Send test request through the shared API helper (background script avoids CORS issues)
+    apiUtils.request(apiUrl, { signature: yourlsKey, action: 'stats', format: 'json' })
+      .then(data => {
+        if (finished) return;
+        
+        if (data && data.stats) {
+          showTestResult(i18n.get('connectionSuccess'), 'success', resultDiv);
+        } else if (data && (data.status === 'fail' || data.message || data.errorCode)) {
+          // YOURLS answered with an error, e.g. a wrong signature ("Please log in", HTTP 403).
+          // The text is escaped because the result is rendered as HTML.
+          const errorMessage = domUtils.sanitize(apiUtils.describeError(data, i18n));
+          showTestResult(i18n.get('connectionFailed', { error: errorMessage }), 'error', resultDiv);
+        } else if (data && data.status === 'success') {
           showTestResult(i18n.get('connectionSuccess'), 'success', resultDiv);
         } else {
-          showTestResult(i18n.get('unexpectedFormat'), 'success', resultDiv);
+          showTestResult(i18n.get('unexpectedFormat'), 'error', resultDiv);
           console.log('YOURLS API response:', data);
         }
-      } else {
-        console.error('Connection test error:', response ? response.error : 'No response');
+      })
+      .catch(error => {
+        if (finished) return;
+        console.error('Connection test error:', error);
         showTestResult(i18n.get('connectionFailedGeneric'), 'error', resultDiv);
-      }
-    });
+      })
+      .finally(() => {
+        clearTimeout(testTimeout);
+        if (!finished) resetTestButton();
+        finished = true;
+      });
   }
   
   // Enhanced status message display
@@ -1350,7 +1366,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   const analyticsAdditionalOption = getElement('analytics-additional-option');
   
   let currentAnalyticsServer = 'primary';
-  let analyticsData = {};
   
   if (refreshAnalyticsButton) {
     refreshAnalyticsButton.addEventListener('click', () => {
@@ -1400,21 +1415,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   let analyticsTimeout = null;
   
   function loadAnalyticsData(forceRefresh = false) {
-    const analyticsContent = getElement('analytics_content');
-    const analyticsError = getElement('analytics_error');
-    
-    // Analytics metric elements
-    const clicksTodayEl = getElement('clicks_today');
-    const clicksWeekEl = getElement('clicks_week');
-    const clicksMonthEl = getElement('clicks_month');
-    const avgDailyClicksEl = getElement('avg_daily_clicks');
+    const totalClicksEl = getElement('metric_total_clicks');
+    const totalLinksEl = getElement('metric_total_links');
+    const avgClicksEl = getElement('metric_avg_clicks');
     const topLinksList = getElement('top_links_list');
     const yourlsVersionEl = getElement('yourls_version');
     const totalUrlsCountEl = getElement('total_urls_count');
-    const dbSizeEl = getElement('db_size');
     
     // Check if analytics elements exist
-    if (!clicksTodayEl || !topLinksList) {
+    if (!totalClicksEl || !totalLinksEl || !avgClicksEl || !topLinksList) {
       return; // Exit if analytics elements don't exist
     }
     
@@ -1430,13 +1439,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     
     // Show loading state
-    clicksTodayEl.textContent = '-';
-    clicksWeekEl.textContent = '-';
-    clicksMonthEl.textContent = '-';
-    avgDailyClicksEl.textContent = '-';
-    yourlsVersionEl.textContent = '-';
-    totalUrlsCountEl.textContent = '-';
-    dbSizeEl.textContent = '-';
+    totalClicksEl.textContent = '-';
+    totalLinksEl.textContent = '-';
+    avgClicksEl.textContent = '-';
+    if (yourlsVersionEl) yourlsVersionEl.textContent = '-';
+    if (totalUrlsCountEl) totalUrlsCountEl.textContent = '-';
     
     topLinksList.innerHTML = `<div class="loading-state">${i18n.get('loadingAnalytics') || 'Loading analytics data...'}</div>`;
     
@@ -1488,121 +1495,42 @@ document.addEventListener('DOMContentLoaded', async () => {
         `${baseUrl}yourls-api.php` : 
         `${baseUrl}/yourls-api.php`;
       
-      console.log('Loading analytics data from server:', apiUrl);
+      // The "stats" action returns the global stats and a list of links; filter=top makes it the
+      // most clicked ones. If a server rejects the filter, fall back to plain stats.
+      const topParams = { signature: apiKey, action: 'stats', filter: 'top', limit: '10', format: 'json' };
+      const plainParams = { signature: apiKey, action: 'stats', format: 'json' };
       
-      // Load multiple analytics endpoints
-      Promise.all([
-        loadStatsData(apiUrl, apiKey),
-        loadDbStatsData(apiUrl, apiKey),
-        loadTopLinksData(apiUrl, apiKey)
-      ]).then(([statsData, dbStatsData, topLinksData]) => {
-        const combinedData = {
-          stats: statsData,
-          dbStats: dbStatsData,
-          topLinks: topLinksData,
-          timestamp: now
-        };
-        
-        // Cache the data
-        analyticsCache[cacheKey].data = combinedData;
-        analyticsCache[cacheKey].timestamp = now;
-        
-        renderAnalyticsData(combinedData);
-        
-      }).catch(error => {
-        console.error('Analytics loading error:', error);
-        resetAnalyticsState();
-        showAnalyticsError(i18n.get('analyticsError') || 'Unable to load analytics data');
-      });
+      apiUtils.request(apiUrl, topParams)
+        .catch(() => null)
+        .then(data => (data && data.stats) ? data : apiUtils.request(apiUrl, plainParams))
+        .then(data => {
+          if (!data || !data.stats) {
+            throw new Error(data && data.message ? data.message : 'No stats in response');
+          }
+          
+          const combinedData = {
+            stats: data.stats,
+            topLinks: data.links || {},
+            version: data.version || data.stats.version || '',
+            timestamp: now
+          };
+          
+          // Cache the data
+          analyticsCache[cacheKey].data = combinedData;
+          analyticsCache[cacheKey].timestamp = now;
+          
+          renderAnalyticsData(combinedData);
+        })
+        .catch(error => {
+          console.error('Analytics loading error:', error);
+          showAnalyticsError(i18n.get('analyticsError') || 'Unable to load analytics data');
+        });
     });
     
     // Set timeout for long-running requests
     analyticsTimeout = setTimeout(() => {
-      resetAnalyticsState();
       showAnalyticsError(i18n.get('dashboardTimeout') || 'Analytics request timed out');
     }, 20000); // 20-second timeout
-  }
-  
-  // Individual API request functions
-  function loadStatsData(apiUrl, apiKey) {
-    const params = new URLSearchParams();
-    params.append('signature', apiKey);
-    params.append('action', 'stats');
-    params.append('format', 'json');
-    
-    return new Promise((resolve, reject) => {
-      chrome.runtime.sendMessage({
-        action: 'makeApiRequest',
-        url: apiUrl,
-        method: 'POST',
-        body: params.toString(),
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-          'Accept': 'application/json'
-        }
-      }, response => {
-        if (response && response.success && response.data) {
-          resolve(response.data);
-        } else {
-          reject(new Error('Failed to load stats data'));
-        }
-      });
-    });
-  }
-  
-  function loadDbStatsData(apiUrl, apiKey) {
-    const params = new URLSearchParams();
-    params.append('signature', apiKey);
-    params.append('action', 'db-stats');
-    params.append('format', 'json');
-    
-    return new Promise((resolve, reject) => {
-      chrome.runtime.sendMessage({
-        action: 'makeApiRequest',
-        url: apiUrl,
-        method: 'POST',
-        body: params.toString(),
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-          'Accept': 'application/json'
-        }
-      }, response => {
-        if (response && response.success && response.data) {
-          resolve(response.data);
-        } else {
-          // DB stats might not be available in all YOURLS versions
-          resolve({});
-        }
-      });
-    });
-  }
-  
-  function loadTopLinksData(apiUrl, apiKey) {
-    const params = new URLSearchParams();
-    params.append('signature', apiKey);
-    params.append('action', 'stats');
-    params.append('filter', 'top');
-    params.append('limit', '10');
-    params.append('format', 'json');
-    
-    return new Promise((resolve, reject) => {
-      chrome.runtime.sendMessage({
-        action: 'makeApiRequest',
-        url: apiUrl,
-        method: 'POST',
-        body: params.toString(),
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-          'Accept': 'application/json'
-        }
-      }, response => {
-        if (response && response.success && response.data) {
-          resolve(response.data);
-        } else {
-          resolve({});
-        }
-      });
-    });
   }
   
   function renderAnalyticsData(data) {
@@ -1614,90 +1542,41 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (analyticsContent) analyticsContent.style.display = 'block';
     if (analyticsError) analyticsError.style.display = 'none';
     
-    // Calculate time-based metrics
-    calculateAndDisplayMetrics(data);
-    
-    // Render top links
-    renderTopLinks(data.topLinks || data.dbStats);
-    
-    // Render server info
-    renderServerInfo(data.stats, data.dbStats);
-    
-    // Clear timeout
-    if (analyticsTimeout) {
-      clearTimeout(analyticsTimeout);
-      analyticsTimeout = null;
-    }
+    // Only real numbers reported by the server are shown (no estimates)
+    displayMetrics(data.stats || {});
+    renderTopLinks(data.topLinks);
+    renderServerInfo(data);
   }
   
-  function calculateAndDisplayMetrics(data) {
-    const stats = data.stats?.stats || data.stats || {};
-    
-    // Get elements
-    const clicksTodayEl = getElement('clicks_today');
-    const clicksWeekEl = getElement('clicks_week');
-    const clicksMonthEl = getElement('clicks_month');
-    const avgDailyClicksEl = getElement('avg_daily_clicks');
-    
-    // For demo purposes, we'll estimate time-based clicks
-    // In a real implementation, you'd need additional YOURLS plugins for time-based analytics
+  function displayMetrics(stats) {
     const totalClicks = parseInt(stats.total_clicks) || 0;
     const totalLinks = parseInt(stats.total_links) || 0;
-    
-    // Estimate daily clicks (this is a rough approximation)
     const avgClicksPerLink = totalLinks > 0 ? totalClicks / totalLinks : 0;
-    const estimatedDailyClicks = Math.round(avgClicksPerLink * 0.1); // Rough estimate
-    const estimatedWeeklyClicks = estimatedDailyClicks * 7;
-    const estimatedMonthlyClicks = estimatedDailyClicks * 30;
     
-    // Animate the counters
-    if (clicksTodayEl) {
-      animateCounter(clicksTodayEl, 0, estimatedDailyClicks, 800);
-    }
-    if (clicksWeekEl) {
-      animateCounter(clicksWeekEl, 0, estimatedWeeklyClicks, 1000);
-    }
-    if (clicksMonthEl) {
-      animateCounter(clicksMonthEl, 0, estimatedMonthlyClicks, 1200);
-    }
-    if (avgDailyClicksEl) {
-      animateCounter(avgDailyClicksEl, 0, avgClicksPerLink, 600);
-    }
+    animateCounter(getElement('metric_total_clicks'), 0, totalClicks, 1000);
+    animateCounter(getElement('metric_total_links'), 0, totalLinks, 800);
+    animateCounter(getElement('metric_avg_clicks'), 0, Math.round(avgClicksPerLink * 10) / 10, 600);
   }
   
   function renderTopLinks(linksData) {
     const topLinksList = getElement('top_links_list');
     if (!topLinksList) return;
     
-    console.log('Rendering top links:', linksData);
+    const emptyHtml = `
+      <div class="analytics-empty">
+        <div class="analytics-empty-icon">${icon('chart')}</div>
+        <div class="analytics-empty-text">${i18n.get('noAnalyticsData') || 'No analytics data available'}</div>
+      </div>
+    `;
     
-    if (!linksData || Object.keys(linksData).length === 0) {
-      topLinksList.innerHTML = `
-        <div class="analytics-empty">
-          <div class="analytics-empty-icon">📊</div>
-          <div class="analytics-empty-text">${i18n.get('noAnalyticsData') || 'No analytics data available'}</div>
-        </div>
-      `;
+    if (!linksData || typeof linksData !== 'object') {
+      topLinksList.innerHTML = emptyHtml;
       return;
     }
     
-    // Process links data
-    let linksArray = [];
-    if (linksData.links) {
-      linksArray = Object.values(linksData.links);
-    } else if (Array.isArray(linksData)) {
-      linksArray = linksData;
-    } else if (typeof linksData === 'object') {
-      linksArray = Object.values(linksData);
-    }
-    
+    const linksArray = Array.isArray(linksData) ? linksData : Object.values(linksData);
     if (linksArray.length === 0) {
-      topLinksList.innerHTML = `
-        <div class="analytics-empty">
-          <div class="analytics-empty-icon">📊</div>
-          <div class="analytics-empty-text">${i18n.get('noAnalyticsData') || 'No analytics data available'}</div>
-        </div>
-      `;
+      topLinksList.innerHTML = emptyHtml;
       return;
     }
     
@@ -1721,46 +1600,39 @@ document.addEventListener('DOMContentLoaded', async () => {
       linkItem.className = 'analytics-item';
       linkItem.innerHTML = `
         <div class="analytics-item-content">
-          <div class="analytics-item-title">${dom.sanitize(shortUrl) || 'N/A'}</div>
-          <div class="analytics-item-subtitle">${dom.sanitize(longUrl) || 'N/A'}</div>
+          <div class="analytics-item-title">${domUtils.sanitize(shortUrl) || 'N/A'}</div>
+          <div class="analytics-item-subtitle">${domUtils.sanitize(longUrl) || 'N/A'}</div>
         </div>
         <div class="analytics-item-stats">
           <div class="analytics-item-primary">${clicks.toLocaleString()} ${i18n.get('clicks') || 'clicks'}</div>
-          <div class="analytics-item-secondary">#${index + 1} ${i18n.get('topLinksTitle') || 'top link'}</div>
+          <div class="analytics-item-secondary">#${index + 1}</div>
         </div>
       `;
       
       fragment.appendChild(linkItem);
     });
     
+    if (fragment.children.length === 0) {
+      topLinksList.innerHTML = emptyHtml;
+      return;
+    }
+    
     topLinksList.appendChild(fragment);
   }
   
-  function renderServerInfo(statsData, dbStatsData) {
+  function renderServerInfo(data) {
     const yourlsVersionEl = getElement('yourls_version');
     const totalUrlsCountEl = getElement('total_urls_count');
-    const dbSizeEl = getElement('db_size');
+    const stats = data.stats || {};
     
-    const stats = statsData?.stats || statsData || {};
-    
-    // YOURLS version (might not be available in API)
+    // YOURLS only reports its version in some setups; show N/A otherwise
     if (yourlsVersionEl) {
-      yourlsVersionEl.textContent = stats.version || 'N/A';
+      yourlsVersionEl.textContent = data.version || 'N/A';
     }
     
     // Total URLs
     if (totalUrlsCountEl) {
-      const totalUrls = parseInt(stats.total_links) || 0;
-      animateCounter(totalUrlsCountEl, 0, totalUrls, 800);
-    }
-    
-    // Database size (estimate based on links count)
-    if (dbSizeEl) {
-      const totalLinks = parseInt(stats.total_links) || 0;
-      const estimatedSize = Math.round(totalLinks * 0.5); // Rough estimate in KB
-      dbSizeEl.textContent = estimatedSize > 1024 ? 
-        `${(estimatedSize / 1024).toFixed(1)} MB` : 
-        `${estimatedSize} KB`;
+      animateCounter(totalUrlsCountEl, 0, parseInt(stats.total_links) || 0, 800);
     }
   }
   
@@ -1783,8 +1655,8 @@ document.addEventListener('DOMContentLoaded', async () => {
           i18n.get('primaryServerOption'),
         analytics: cachedData,
         summary: {
-          totalLinks: cachedData.stats?.stats?.total_links || 0,
-          totalClicks: cachedData.stats?.stats?.total_clicks || 0,
+          totalLinks: cachedData.stats?.total_links || 0,
+          totalClicks: cachedData.stats?.total_clicks || 0,
           topLinksCount: cachedData.topLinks && typeof cachedData.topLinks === 'object' ? 
             Object.keys(cachedData.topLinks).length : 0
         }
@@ -1803,11 +1675,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
       
-      console.log('Analytics data exported successfully');
-      
     } catch (error) {
       console.error('Export failed:', error);
-      alert('Export failed. Please try again.');
+      alert(i18n.get('exportFailed') || 'Export failed. Please try again.');
     }
   }
   
@@ -1834,53 +1704,4 @@ document.addEventListener('DOMContentLoaded', async () => {
     
     resetAnalyticsState();
   }
-  
-  // Enhanced tab switching to handle analytics loading
-  function switchTab(targetTab) {
-    // Remove active class from all tabs and contents
-    tabButtons.forEach(btn => btn.classList.remove('active'));
-    tabContents.forEach(content => content.classList.remove('active'));
-    
-    // Add active class to clicked tab and corresponding content
-    const activeButton = document.querySelector(`.tab-button[data-tab="${targetTab}"]`);
-    if (activeButton) {
-      activeButton.classList.add('active');
-      // Update ARIA attributes for accessibility
-      activeButton.setAttribute('aria-selected', 'true');
-    }
-    
-    const targetContent = document.getElementById(targetTab);
-    if (targetContent) {
-      targetContent.classList.add('active');
-      
-      // Load data based on tab
-      if (targetTab === 'dashboard') {
-        setTimeout(() => loadDashboardData(), 100);
-      } else if (targetTab === 'analytics') {
-        setTimeout(() => loadAnalyticsData(), 100);
-      } else if (targetTab === 'general') {
-        setTimeout(() => loadChangelogData(), 100);
-      }
-      
-      // Save active tab to localStorage
-      localStorage.setItem('yourlsActiveTab', targetTab);
-    }
-  }
-  
-  // Add direct initialization for active tab content
-  document.addEventListener('DOMContentLoaded', function() {
-    // After the tab is activated by switchTab, also initialize any content
-    // that should be loaded when the page first loads
-    const activeTabId = localStorage.getItem('yourlsActiveTab') || 'servers';
-    
-    // If general tab is active initially, load the changelog immediately
-    if (activeTabId === 'general') {
-      setTimeout(() => loadChangelogData(), 200);
-    }
-    
-    // If dashboard tab is active initially, load dashboard data immediately
-    if (activeTabId === 'dashboard') {
-      setTimeout(() => loadDashboardData(), 200);
-    }
-  });
 });

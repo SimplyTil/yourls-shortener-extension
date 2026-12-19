@@ -1,6 +1,48 @@
 {
   "versions": [
     {
+      "version": "1.4.0",
+      "date": "December 2026",
+      "changes": [
+        {
+          "type": "new",
+          "text": "Massförkortare för URL:er i inställningarna: förkorta många URL:er på en gång, en per rad"
+        },
+        {
+          "type": "new",
+          "text": "Redan förkortade URL:er visar nu den befintliga korta länken i stället för ett fel"
+        },
+        {
+          "type": "new",
+          "text": "Mörkt läge som följer systemets eller webbläsarens tema"
+        },
+        {
+          "type": "improved",
+          "text": "Bättre användarupplevelse genom förbättrad design: enhetliga linjeikoner, ett plattare utseende och bättre tangentbordsanvändning"
+        },
+        {
+          "type": "improved",
+          "text": "Instrumentpanelen visar nu de senaste länkarna; analysen visar bara verkliga serverdata (uppskattningar borttagna)"
+        },
+        {
+          "type": "improved",
+          "text": "Tydligare, lokaliserade felmeddelanden, inklusive serverns svar vid anslutningstest"
+        },
+        {
+          "type": "fixed",
+          "text": "Spara-knappen bekräftar nu att inställningarna sparats; automatisk sparning stannar inte längre efter ofullständig inmatning"
+        },
+        {
+          "type": "fixed",
+          "text": "Snabbmeny: markerad text skickas inte längre som dolt sökord, föråldrade data ignoreras och ett reservfönster öppnas om popup-fönstret inte kan öppnas"
+        },
+        {
+          "type": "fixed",
+          "text": "Uppdateringsknappen på instrumentpanelen förblir inte längre inaktiverad; räknare visar inte längre fel värden"
+        }
+      ]
+    },
+    {
       "version": "1.3.2",
       "date": "Februari 2026",
       "changes": [

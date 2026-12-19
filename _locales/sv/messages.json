@@ -171,7 +171,7 @@
     "message": "Testa Ytterligare Anslutning"
   },
   "footerText": {
-    "message": "Stolt gjord med ❤ i Tyskland"
+    "message": "Stolt gjord med <svg class='icon icon-heart' aria-hidden='true'><use href='#i-heart'/></svg> i Tyskland"
   },
   "generalTab": {
     "message": "Allmänt"
@@ -389,7 +389,58 @@
   "toggleDescription": {
     "message": "Lägg till en andra server för att växla mellan olika YOURLS-instanser"
   },
-  "supportOnKofi": {
-    "message": "Stöd på Ko-fi"
+  "qrUnavailable": {
+    "message": "QR-kod inte tillgänglig"
+  },
+  "saveQr": {
+    "message": "Spara QR"
+  },
+  "bulkShortenerTitle": {
+    "message": "Massförkortning av URL:er"
+  },
+  "bulkShortenerDescription": {
+    "message": "Förkorta flera URL:er samtidigt — en per rad"
+  },
+  "bulkUrlsLabel": {
+    "message": "URL:er att förkorta"
+  },
+  "bulkUrlsPlaceholder": {
+    "message": "https://example.com/page-one\nhttps://example.com/page-two\nhttps://example.com/page-three"
+  },
+  "bulkUrlsHelp": {
+    "message": "Ange en URL per rad. Ogiltiga URL:er hoppas över."
+  },
+  "bulkServerLabel": {
+    "message": "Server"
+  },
+  "bulkShortenButton": {
+    "message": "Förkorta alla"
+  },
+  "bulkCopyAll": {
+    "message": "Kopiera alla"
+  },
+  "bulkProcessing": {
+    "message": "Bearbetar..."
+  },
+  "bulkSuccessLabel": {
+    "message": "förkortade"
+  },
+  "urlAlreadyExisted": {
+    "message": "Den här webbadressen har redan förkortats. Visar den befintliga korta länken."
+  },
+  "serverOnline": {
+    "message": "Online"
+  },
+  "exportFailed": {
+    "message": "Exporten misslyckades. Försök igen."
+  },
+  "changelogTypeNew": {
+    "message": "Nytt"
+  },
+  "changelogTypeImproved": {
+    "message": "Förbättrat"
+  },
+  "changelogTypeFixed": {
+    "message": "Åtgärdat"
   }
 }

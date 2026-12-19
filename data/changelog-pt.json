@@ -1,6 +1,48 @@
 {
   "versions": [
     {
+      "version": "1.4.0",
+      "date": "Dezembro de 2026",
+      "changes": [
+        {
+          "type": "new",
+          "text": "Encurtador de URLs em massa nas definições: encurte vários URLs de uma vez, um por linha"
+        },
+        {
+          "type": "new",
+          "text": "URLs já encurtados mostram agora o link curto existente em vez de um erro"
+        },
+        {
+          "type": "new",
+          "text": "Modo escuro que segue o tema do sistema ou do navegador"
+        },
+        {
+          "type": "improved",
+          "text": "Melhor experiência de utilização graças a um design melhorado: ícones de linha consistentes, aspeto mais plano e melhor utilização com teclado"
+        },
+        {
+          "type": "improved",
+          "text": "O painel mostra agora os links mais recentes; as análises mostram apenas dados reais do servidor (estimativas removidas)"
+        },
+        {
+          "type": "improved",
+          "text": "Mensagens de erro mais claras e localizadas, incluindo a resposta do servidor ao testar a ligação"
+        },
+        {
+          "type": "fixed",
+          "text": "O botão Guardar confirma agora a gravação; a gravação automática já não pára após uma entrada incompleta"
+        },
+        {
+          "type": "fixed",
+          "text": "Menu de contexto: o texto selecionado já não é enviado como palavra-chave oculta, os dados desatualizados são ignorados e abre-se uma janela alternativa se o popup não puder abrir"
+        },
+        {
+          "type": "fixed",
+          "text": "O botão de atualizar do painel já não fica desativado; os contadores já não mostram valores errados"
+        }
+      ]
+    },
+    {
       "version": "1.3.2",
       "date": "Fevereiro 2026",
       "changes": [

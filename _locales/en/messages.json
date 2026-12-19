@@ -171,7 +171,7 @@
     "message": "Test Additional Connection"
   },
   "footerText": {
-    "message": "Proudly made with ❤ in Germany"
+    "message": "Proudly made with <svg class='icon icon-heart' aria-hidden='true'><use href='#i-heart'/></svg> in Germany"
   },
   "generalTab": {
     "message": "General"
@@ -374,9 +374,6 @@
   "averageDaily": {
     "message": "avg. daily"
   },
-  "supportOnKofi": {
-    "message": "Support on Ko-fi"
-  },
   "changelogLoadError": {
     "message": "Failed to load changelog data"
   },
@@ -391,5 +388,59 @@
   },
   "toggleDescription": {
     "message": "Add a second server to switch between different YOURLS instances"
+  },
+  "qrUnavailable": {
+    "message": "QR code unavailable"
+  },
+  "saveQr": {
+    "message": "Save QR"
+  },
+  "bulkShortenerTitle": {
+    "message": "Bulk URL Shortener"
+  },
+  "bulkShortenerDescription": {
+    "message": "Shorten multiple URLs at once — one per line"
+  },
+  "bulkUrlsLabel": {
+    "message": "URLs to shorten"
+  },
+  "bulkUrlsPlaceholder": {
+    "message": "https://example.com/page-one\nhttps://example.com/page-two\nhttps://example.com/page-three"
+  },
+  "bulkUrlsHelp": {
+    "message": "Enter one URL per line. Invalid URLs will be skipped."
+  },
+  "bulkServerLabel": {
+    "message": "Server"
+  },
+  "bulkShortenButton": {
+    "message": "Shorten All"
+  },
+  "bulkCopyAll": {
+    "message": "Copy All"
+  },
+  "bulkProcessing": {
+    "message": "Processing..."
+  },
+  "bulkSuccessLabel": {
+    "message": "shortened"
+  },
+  "urlAlreadyExisted": {
+    "message": "This URL was already shortened. Showing the existing short link."
+  },
+  "serverOnline": {
+    "message": "Online"
+  },
+  "exportFailed": {
+    "message": "Export failed. Please try again."
+  },
+  "changelogTypeNew": {
+    "message": "New"
+  },
+  "changelogTypeImproved": {
+    "message": "Improved"
+  },
+  "changelogTypeFixed": {
+    "message": "Fixed"
   }
 }

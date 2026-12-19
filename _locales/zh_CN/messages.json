@@ -171,7 +171,7 @@
     "message": "测试附加连接"
   },
   "footerText": {
-    "message": "自豪地在德国用❤制作"
+    "message": "自豪地在德国用<svg class='icon icon-heart' aria-hidden='true'><use href='#i-heart'/></svg>制作"
   },
   "generalTab": {
     "message": "常规"
@@ -389,7 +389,58 @@
   "toggleDescription": {
     "message": "添加第二个服务器以在不同YOURLS实例之间切换"
   },
-  "supportOnKofi": {
-    "message": "在Ko-fi上支持"
+  "qrUnavailable": {
+    "message": "二维码不可用"
+  },
+  "saveQr": {
+    "message": "保存二维码"
+  },
+  "bulkShortenerTitle": {
+    "message": "批量短链接"
+  },
+  "bulkShortenerDescription": {
+    "message": "一次缩短多个链接 — 每行一个"
+  },
+  "bulkUrlsLabel": {
+    "message": "要缩短的链接"
+  },
+  "bulkUrlsPlaceholder": {
+    "message": "https://example.com/page-one\nhttps://example.com/page-two\nhttps://example.com/page-three"
+  },
+  "bulkUrlsHelp": {
+    "message": "每行输入一个链接。无效链接将被跳过。"
+  },
+  "bulkServerLabel": {
+    "message": "服务器"
+  },
+  "bulkShortenButton": {
+    "message": "全部缩短"
+  },
+  "bulkCopyAll": {
+    "message": "全部复制"
+  },
+  "bulkProcessing": {
+    "message": "处理中..."
+  },
+  "bulkSuccessLabel": {
+    "message": "已缩短"
+  },
+  "urlAlreadyExisted": {
+    "message": "此网址已被缩短过。正在显示已有的短链接。"
+  },
+  "serverOnline": {
+    "message": "在线"
+  },
+  "exportFailed": {
+    "message": "导出失败，请重试。"
+  },
+  "changelogTypeNew": {
+    "message": "新增"
+  },
+  "changelogTypeImproved": {
+    "message": "改进"
+  },
+  "changelogTypeFixed": {
+    "message": "修复"
   }
 }

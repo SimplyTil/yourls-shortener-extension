@@ -171,7 +171,7 @@
     "message": "اختبار الاتصال الإضافي"
   },
   "footerText": {
-    "message": "صُنع بفخر مع ❤ في ألمانيا"
+    "message": "صُنع بفخر مع <svg class='icon icon-heart' aria-hidden='true'><use href='#i-heart'/></svg> في ألمانيا"
   },
   "generalTab": {
     "message": "عام"
@@ -389,7 +389,58 @@
   "toggleDescription": {
     "message": "أضف خادمًا ثانيًا للتبديل بين مثيلات YOURLS المختلفة"
   },
-  "supportOnKofi": {
-    "message": "ادعمنا على Ko-fi"
+  "qrUnavailable": {
+    "message": "رمز QR غير متاح"
+  },
+  "saveQr": {
+    "message": "حفظ QR"
+  },
+  "bulkShortenerTitle": {
+    "message": "تقصير الروابط بالجملة"
+  },
+  "bulkShortenerDescription": {
+    "message": "تقصير عدة روابط دفعة واحدة — رابط واحد لكل سطر"
+  },
+  "bulkUrlsLabel": {
+    "message": "الروابط المراد تقصيرها"
+  },
+  "bulkUrlsPlaceholder": {
+    "message": "https://example.com/page-one\nhttps://example.com/page-two\nhttps://example.com/page-three"
+  },
+  "bulkUrlsHelp": {
+    "message": "أدخل رابطاً واحداً في كل سطر. سيتم تخطي الروابط غير الصالحة."
+  },
+  "bulkServerLabel": {
+    "message": "الخادم"
+  },
+  "bulkShortenButton": {
+    "message": "تقصير الكل"
+  },
+  "bulkCopyAll": {
+    "message": "نسخ الكل"
+  },
+  "bulkProcessing": {
+    "message": "جارٍ المعالجة..."
+  },
+  "bulkSuccessLabel": {
+    "message": "مختصرة"
+  },
+  "urlAlreadyExisted": {
+    "message": "تم اختصار هذا الرابط مسبقًا. يتم عرض الرابط المختصر الموجود."
+  },
+  "serverOnline": {
+    "message": "متصل"
+  },
+  "exportFailed": {
+    "message": "فشل التصدير. يرجى المحاولة مرة أخرى."
+  },
+  "changelogTypeNew": {
+    "message": "جديد"
+  },
+  "changelogTypeImproved": {
+    "message": "محسّن"
+  },
+  "changelogTypeFixed": {
+    "message": "تم الإصلاح"
   }
 }

@@ -1,6 +1,48 @@
 {
   "versions": [
     {
+      "version": "1.4.0",
+      "date": "December 2026",
+      "changes": [
+        {
+          "type": "new",
+          "text": "Bulk-URL-verkorter in de instellingen: verkort veel URL's tegelijk, één per regel"
+        },
+        {
+          "type": "new",
+          "text": "Reeds verkorte URL's tonen nu de bestaande korte link in plaats van een fout"
+        },
+        {
+          "type": "new",
+          "text": "Donkere modus die het systeem- of browserthema volgt"
+        },
+        {
+          "type": "improved",
+          "text": "Betere gebruikerservaring dankzij een verbeterd ontwerp: consistente lijniconen, een vlakker uiterlijk en beter toetsenbordgebruik"
+        },
+        {
+          "type": "improved",
+          "text": "Het dashboard toont nu de nieuwste links; analyses tonen alleen echte servergegevens (schattingen verwijderd)"
+        },
+        {
+          "type": "improved",
+          "text": "Duidelijkere, gelokaliseerde foutmeldingen, inclusief het antwoord van de server bij het testen van de verbinding"
+        },
+        {
+          "type": "fixed",
+          "text": "De opslaan-knop bevestigt nu het opslaan; automatisch opslaan stopt niet meer na onvolledige invoer"
+        },
+        {
+          "type": "fixed",
+          "text": "Contextmenu: geselecteerde tekst wordt niet meer als verborgen trefwoord verstuurd, verouderde gegevens worden genegeerd en er opent een noodvenster als de popup niet kan openen"
+        },
+        {
+          "type": "fixed",
+          "text": "De vernieuwknop van het dashboard blijft niet meer uitgeschakeld; tellers tonen geen verkeerde waarden meer"
+        }
+      ]
+    },
+    {
       "version": "1.3.2",
       "date": "Februari 2026",
       "changes": [

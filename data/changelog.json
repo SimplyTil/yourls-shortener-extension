@@ -1,6 +1,48 @@
 {
   "versions": [
     {
+      "version": "1.4.0",
+      "date": "December 2026",
+      "changes": [
+        {
+          "type": "new",
+          "text": "Bulk URL shortener in the settings: shorten many URLs at once, one per line"
+        },
+        {
+          "type": "new",
+          "text": "URLs that were already shortened now show the existing short link instead of an error"
+        },
+        {
+          "type": "new",
+          "text": "Dark mode that follows your system or browser theme"
+        },
+        {
+          "type": "improved",
+          "text": "Better user experience through an improved design: consistent line icons, a flatter look and better keyboard use"
+        },
+        {
+          "type": "improved",
+          "text": "Dashboard now shows the newest links; analytics show real server data only (estimates removed)"
+        },
+        {
+          "type": "improved",
+          "text": "Clearer, localized error messages, including the server's answer when testing the connection"
+        },
+        {
+          "type": "fixed",
+          "text": "Save button now confirms saving; auto-save no longer stops after incomplete input"
+        },
+        {
+          "type": "fixed",
+          "text": "Context menu: selected text is no longer sent as a hidden keyword, outdated data is ignored, and a fallback window opens if the popup cannot"
+        },
+        {
+          "type": "fixed",
+          "text": "Dashboard refresh button no longer stays disabled; counters no longer show wrong values"
+        }
+      ]
+    },
+    {
       "version": "1.3.2",
       "date": "February 2026",
       "changes": [

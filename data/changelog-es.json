@@ -1,6 +1,48 @@
 {
   "versions": [
     {
+      "version": "1.4.0",
+      "date": "Diciembre de 2026",
+      "changes": [
+        {
+          "type": "new",
+          "text": "Acortador de URL masivo en los ajustes: acorta muchas URL a la vez, una por línea"
+        },
+        {
+          "type": "new",
+          "text": "Las URL ya acortadas ahora muestran el enlace corto existente en lugar de un error"
+        },
+        {
+          "type": "new",
+          "text": "Modo oscuro que sigue el tema del sistema o del navegador"
+        },
+        {
+          "type": "improved",
+          "text": "Mejor experiencia de usuario gracias a un diseño mejorado: iconos de línea coherentes, un aspecto más plano y mejor uso con teclado"
+        },
+        {
+          "type": "improved",
+          "text": "El panel muestra ahora los enlaces más recientes; las analíticas muestran solo datos reales del servidor (estimaciones eliminadas)"
+        },
+        {
+          "type": "improved",
+          "text": "Mensajes de error más claros y localizados, incluida la respuesta del servidor al probar la conexión"
+        },
+        {
+          "type": "fixed",
+          "text": "El botón de guardar ahora confirma el guardado; el guardado automático ya no se detiene tras una entrada incompleta"
+        },
+        {
+          "type": "fixed",
+          "text": "Menú contextual: el texto seleccionado ya no se envía como palabra clave oculta, se ignoran los datos obsoletos y se abre una ventana alternativa si no se puede abrir el popup"
+        },
+        {
+          "type": "fixed",
+          "text": "El botón de actualizar del panel ya no se queda desactivado; los contadores ya no muestran valores incorrectos"
+        }
+      ]
+    },
+    {
       "version": "1.3.2",
       "date": "Febrero 2026",
       "changes": [

@@ -1,6 +1,48 @@
 {
   "versions": [
     {
+      "version": "1.4.0",
+      "date": "Grudzień 2026",
+      "changes": [
+        {
+          "type": "new",
+          "text": "Masowy skracacz URL w ustawieniach: skracaj wiele adresów naraz, po jednym w wierszu"
+        },
+        {
+          "type": "new",
+          "text": "Adresy URL, które już skrócono, pokazują teraz istniejący krótki link zamiast błędu"
+        },
+        {
+          "type": "new",
+          "text": "Tryb ciemny zgodny z motywem systemu lub przeglądarki"
+        },
+        {
+          "type": "improved",
+          "text": "Lepsze wrażenia użytkownika dzięki ulepszonemu wyglądowi: spójne ikony liniowe, bardziej płaski styl i lepsza obsługa klawiatury"
+        },
+        {
+          "type": "improved",
+          "text": "Pulpit pokazuje teraz najnowsze linki; analityka pokazuje tylko rzeczywiste dane serwera (usunięto szacunki)"
+        },
+        {
+          "type": "improved",
+          "text": "Czytelniejsze, zlokalizowane komunikaty o błędach, w tym odpowiedź serwera podczas testu połączenia"
+        },
+        {
+          "type": "fixed",
+          "text": "Przycisk zapisu potwierdza teraz zapisanie; automatyczny zapis nie zatrzymuje się już po niepełnym wpisie"
+        },
+        {
+          "type": "fixed",
+          "text": "Menu kontekstowe: zaznaczony tekst nie jest już wysyłany jako ukryte słowo kluczowe, nieaktualne dane są ignorowane, a gdy nie można otworzyć okienka, otwiera się okno zastępcze"
+        },
+        {
+          "type": "fixed",
+          "text": "Przycisk odświeżania pulpitu nie pozostaje już wyłączony; liczniki nie pokazują już błędnych wartości"
+        }
+      ]
+    },
+    {
       "version": "1.3.2",
       "date": "Luty 2026",
       "changes": [

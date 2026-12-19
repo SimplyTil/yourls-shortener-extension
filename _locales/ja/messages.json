@@ -171,7 +171,7 @@
     "message": "追加接続をテスト"
   },
   "footerText": {
-    "message": "ドイツで❤を込めて作成"
+    "message": "ドイツで<svg class='icon icon-heart' aria-hidden='true'><use href='#i-heart'/></svg>を込めて作成"
   },
   "generalTab": {
     "message": "一般"
@@ -388,7 +388,58 @@
   "toggleDescription": {
     "message": "異なるYOURLSインスタンスを切り替えるために2番目のサーバーを追加"
   },
-  "supportOnKofi": {
-    "message": "Ko-fiでサポート"
+  "qrUnavailable": {
+    "message": "QRコードを利用できません"
+  },
+  "saveQr": {
+    "message": "QRを保存"
+  },
+  "bulkShortenerTitle": {
+    "message": "一括URL短縮"
+  },
+  "bulkShortenerDescription": {
+    "message": "複数のURLを一度に短縮 — 1行に1つ"
+  },
+  "bulkUrlsLabel": {
+    "message": "短縮するURL"
+  },
+  "bulkUrlsPlaceholder": {
+    "message": "https://example.com/page-one\nhttps://example.com/page-two\nhttps://example.com/page-three"
+  },
+  "bulkUrlsHelp": {
+    "message": "1行に1つのURLを入力してください。無効なURLはスキップされます。"
+  },
+  "bulkServerLabel": {
+    "message": "サーバー"
+  },
+  "bulkShortenButton": {
+    "message": "すべて短縮"
+  },
+  "bulkCopyAll": {
+    "message": "すべてコピー"
+  },
+  "bulkProcessing": {
+    "message": "処理中..."
+  },
+  "bulkSuccessLabel": {
+    "message": "件短縮済み"
+  },
+  "urlAlreadyExisted": {
+    "message": "このURLはすでに短縮されています。既存の短縮リンクを表示しています。"
+  },
+  "serverOnline": {
+    "message": "オンライン"
+  },
+  "exportFailed": {
+    "message": "エクスポートに失敗しました。もう一度お試しください。"
+  },
+  "changelogTypeNew": {
+    "message": "新機能"
+  },
+  "changelogTypeImproved": {
+    "message": "改善"
+  },
+  "changelogTypeFixed": {
+    "message": "修正"
   }
 }
